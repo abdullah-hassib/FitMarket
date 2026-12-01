@@ -1,30 +1,25 @@
+import { PerformanceMetrics } from '../../../core/performance/performance-metrics';
 import { CurrencyPipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BudgetChart } from '../components/budget-chart';
-import { RouterLink } from '@angular/router';
-import { BudgetStore } from '../services/budget-store';
-import {
-  BudgetEntry,
-  cents,
-  DEPARTMENTS,
-  LedgerEntry,
-  summarize,
-  validDate,
-} from '../services/budget-engine';
-
+import { BudgetStore, financeError } from '../services/budget-store';
+import { BudgetEntry, DEPARTMENTS, LedgerEntry, validDate } from '../services/budget-engine';
 @Component({
   selector: 'app-budgets-page',
-  imports: [FormsModule, CurrencyPipe, RouterLink, BudgetChart],
+  imports: [FormsModule, CurrencyPipe, BudgetChart],
   templateUrl: './budgets-page.html',
   styleUrl: './budgets-page.css',
 })
-export class BudgetsPage {
+export class BudgetsPage implements OnInit {
   readonly store = inject(BudgetStore);
+  readonly metrics = inject(PerformanceMetrics);
   readonly departments = DEPARTMENTS;
   readonly department = signal('All');
   readonly from = signal('');
   readonly to = signal('');
+  readonly month = signal('');
+  readonly restoring = signal(true);
   readonly filterError = computed(() =>
     (this.from() && !validDate(this.from())) ||
     (this.to() && !validDate(this.to())) ||
@@ -32,42 +27,64 @@ export class BudgetsPage {
       ? 'Choose a valid date range with the start on or before the end.'
       : '',
   );
-  readonly rows = computed(() =>
-    this.filterError()
-      ? []
-      : this.store
-          .ledger()
-          .filter(
-            (e) =>
-              (this.department() === 'All' || e.department === this.department()) &&
-              (!this.from() || e.date >= this.from()) &&
-              (!this.to() || e.date <= this.to()),
-          )
-          .sort((a, b) => b.date.localeCompare(a.date)),
-  );
+  readonly rows = this.store.ledger;
   readonly summaries = computed(() =>
-    summarize(this.rows()).filter(
-      (s) => this.department() === 'All' || s.department === this.department(),
-    ),
+    this.store.allowed() ? (this.store.report()?.data ?? []) : [],
   );
-  readonly totals = computed(() => {
-    const totals = this.summaries().reduce(
-      (t, s) => ({ income: t.income + cents(s.income), expenses: t.expenses + cents(s.expenses) }),
-      { income: 0, expenses: 0 },
-    );
-    return {
-      income: totals.income / 100,
-      expenses: totals.expenses / 100,
-      balance: (totals.income - totals.expenses) / 100,
-    };
-  });
-  readonly chartMax = computed(() =>
-    Math.max(1, ...this.summaries().flatMap((s) => [s.income, s.expenses, Math.abs(s.balance)])),
+  readonly totals = computed(() =>
+    this.store.allowed()
+      ? (this.store.report()?.totals ?? { income: 0, expenses: 0, balance: 0 })
+      : { income: 0, expenses: 0, balance: 0 },
   );
   editingId?: string;
+  deletingId?: string;
   draft: Omit<BudgetEntry, 'amount'> & { amount: number | null } = this.emptyDraft();
   message = '';
   error = '';
+  username = '';
+  password = '';
+  signingIn = false;
+  constructor() {
+    effect(() => {
+      const allowed = this.store.allowed();
+      const department = this.department();
+      const from = this.from();
+      const to = this.to();
+      const month = this.month();
+      if (!allowed || this.filterError()) this.store.clear();
+      else void this.store.load({ department, from, to, month });
+    });
+  }
+  async ngOnInit(): Promise<void> {
+    try {
+      await this.store.session.restore();
+    } catch (e) {
+      this.error = financeError(e);
+    } finally {
+      this.restoring.set(false);
+    }
+  }
+  async signIn(): Promise<void> {
+    this.signingIn = true;
+    this.error = '';
+    try {
+      await this.store.session.login(this.username, this.password);
+    } catch (e) {
+      this.error = financeError(e);
+    } finally {
+      this.password = '';
+      this.signingIn = false;
+    }
+  }
+  async signOut(): Promise<void> {
+    try {
+      await this.store.session.logout();
+      this.store.clear();
+      this.cancel();
+    } catch (e) {
+      this.error = financeError(e);
+    }
+  }
   private emptyDraft(): Omit<BudgetEntry, 'amount'> & { amount: number | null } {
     return {
       id: '',
@@ -76,6 +93,7 @@ export class BudgetsPage {
       amount: null,
       date: new Date().toISOString().slice(0, 10),
       description: '',
+      category: 'other',
     };
   }
   edit(row: LedgerEntry): void {
@@ -91,16 +109,34 @@ export class BudgetsPage {
     this.draft = this.emptyDraft();
     this.error = '';
   }
-  save(): void {
+  async save(): Promise<void> {
+    this.error = '';
     try {
-      this.store.save({ ...this.draft, amount: this.draft.amount ?? 0 }, this.editingId);
+      await this.store.save({ ...this.draft, amount: this.draft.amount ?? 0 }, this.editingId);
       this.message = this.editingId ? 'Record updated.' : 'Record added.';
       this.cancel();
-    } catch (error) {
-      this.error = error instanceof Error ? error.message : 'Unable to save the record.';
+    } catch (e) {
+      this.error = financeError(e);
     }
   }
-  width(amount: number): number {
-    return (Math.abs(amount) / this.chartMax()) * 100;
+  async deleteRecord(): Promise<void> {
+    if (!this.deletingId) return;
+    try {
+      await this.store.remove(this.deletingId);
+      this.message = 'Record deleted.';
+      this.deletingId = undefined;
+      this.cancel();
+    } catch (e) {
+      this.error = financeError(e);
+    }
+  }
+  changePage(page: number): void {
+    void this.store.load({
+      department: this.department(),
+      from: this.from(),
+      to: this.to(),
+      month: this.month(),
+      page,
+    });
   }
 }

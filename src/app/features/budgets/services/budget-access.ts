@@ -1,5 +1,5 @@
-import { inject, InjectionToken } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { InjectionToken } from '@angular/core';
+import { CanActivateFn } from '@angular/router';
 import { UserRole } from '../../../models/user.model';
 
 // Hassib provides a reactive reader backed by Auth.currentRole. Deny by default.
@@ -10,5 +10,6 @@ export const BUDGET_ROLE = new InjectionToken<() => UserRole | null>('BUDGET_ROL
 export function canManageBudgets(role: UserRole | null): boolean {
   return role === 'admin' || role === 'accountant';
 }
-export const budgetsGuard: CanActivateFn = () =>
-  canManageBudgets(inject(BUDGET_ROLE)()) || inject(Router).createUrlTree(['/login']);
+// The page restores the server session and shows sign-in/denied states.
+// Every financial read/write is independently authorised by Laravel.
+export const budgetsGuard: CanActivateFn = () => true;
