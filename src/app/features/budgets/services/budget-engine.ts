@@ -9,9 +9,10 @@ export interface BudgetEntry {
   amount: number;
   date: string;
   description: string;
+  category?: 'operations' | 'equipment' | 'event' | 'other' | 'payment' | 'refund' | 'payroll';
 }
 export interface LedgerEntry extends BudgetEntry {
-  source: 'manual' | 'shop' | 'membership';
+  source: 'manual' | 'shop' | 'membership' | 'order' | 'payroll';
 }
 export interface Summary {
   department: Department;
@@ -44,6 +45,7 @@ export function validateEntry(entry: BudgetEntry): string | null {
     return 'Enter a description of 1–160 characters.';
   return null;
 }
+// Legacy M1 conversion helper only. The M2 BudgetStore never reads browser sales.
 // Snapshot semantics: repeated IDs replace earlier versions; a refreshed snapshot
 // removes deleted sales. Sale total is already net of discounts.
 export function salesLedger(sales: readonly SaleRecord[]): LedgerEntry[] {
