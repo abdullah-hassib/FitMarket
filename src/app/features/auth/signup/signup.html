@@ -3,7 +3,7 @@
   <h1>Join FitMarket</h1>
   <p>Create your trainee account.</p>
 
-  @if (registered) {
+  @if (registered()) {
     <div class="success" role="status">
       <h2>Account created successfully!</h2>
       <p>You can now log in to FitMarket.</p>
@@ -41,58 +41,27 @@
         email
       />
 
-      <label for="password">Demo Password *</label>
+      <label for="password">Password *</label>
       <input
         id="password"
         name="password"
         type="password"
         [(ngModel)]="password"
         required
-        minlength="6"
+        minlength="12"
         autocomplete="new-password"
+        aria-describedby="password-requirements"
       />
+      <small id="password-requirements">Use at least 12 characters.</small>
 
-      <label for="picture">Profile Picture URL (optional)</label>
-      <input
-        id="picture"
-        name="picture"
-        type="url"
-        [(ngModel)]="profilePicture"
-        placeholder="https://example.com/photo.jpg"
-      />
-
-      <label for="preferences">Fitness Preferences (optional)</label>
-      <input
-        id="preferences"
-        name="preferences"
-        [(ngModel)]="preferencesText"
-        placeholder="Weightlifting, Cardio, Yoga"
-      />
-
-      <label for="card">Demo Payment Method (optional)</label>
-      <select
-        id="card"
-        name="card"
-        [(ngModel)]="demoCard"
-      >
-        <option value="">No payment method</option>
-        <option value="test-visa">Test Visa ending 4242</option>
-        <option value="test-mastercard">Test Mastercard ending 4444</option>
-      </select>
-
-      <small>
-        Only fictional payment methods are supported.
-        Never enter real card details.
-      </small>
-
-      @if (errorMessage) {
+      @if (errorMessage()) {
         <p class="error" role="alert">
-          {{ errorMessage }}
+          {{ errorMessage() }}
         </p>
       }
 
-      <button type="submit" [disabled]="signupForm.invalid">
-        Create Account
+      <button type="submit" [disabled]="signupForm.invalid || auth.busy()">
+        {{ auth.busy() ? 'Creating account…' : 'Create Account' }}
       </button>
 
     </form>

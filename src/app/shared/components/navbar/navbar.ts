@@ -17,8 +17,9 @@ export class Navbar {
   readonly sound = inject(Sound);
   private readonly router = inject(Router);
 
-  logout(): void {
-    this.auth.logout();
-    void this.router.navigateByUrl('/login');
+  async logout(): Promise<void> {
+    if (!(await this.auth.logout())) {
+      await this.router.navigateByUrl('/login');
+    }
   }
 }

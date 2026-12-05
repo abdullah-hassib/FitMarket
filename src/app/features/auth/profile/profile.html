@@ -5,33 +5,15 @@
   @if (auth.currentUser(); as user) {
     <article class="profile-card">
 
-      @if (user.profilePicture) {
-        <img
-          class="profile-picture"
-          [src]="user.profilePicture"
-          [alt]="user.name + ' profile picture'"
-        />
-      }
-
       <h2>{{ user.name }}</h2>
 
       <p><strong>Username:</strong> {{ user.username }}</p>
       <p><strong>Email:</strong> {{ user.email }}</p>
       <p><strong>Account role:</strong> {{ user.role }}</p>
 
-      <p>
-        <strong>Fitness preferences:</strong>
-        {{ user.preferences?.join(', ') || 'Not provided' }}
-      </p>
-
-      <p>
-        <strong>Demo payment method:</strong>
-        {{ user.demoCard || 'Not provided' }}
-      </p>
-
       <a routerLink="/shop/orders" class="profile-orders-link">View My Orders</a>
-      <button type="button" (click)="auth.logout()">
-        Logout
+      <button type="button" (click)="auth.logout()" [disabled]="auth.busy()">
+        {{ auth.busy() ? 'Signing out…' : 'Logout' }}
       </button>
     </article>
   } @else {

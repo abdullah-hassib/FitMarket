@@ -65,7 +65,7 @@ class SessionController extends Controller
 
     private function userResponse(?User $user, int $status = 200): JsonResponse
     {
-        return response()->json(['user' => $user?->only(['id', 'name', 'role'])], $status)
+        return response()->json(['user' => $user?->only(['id', 'username', 'name', 'email', 'role'])], $status)
             ->header('Cache-Control', 'no-store, private');
     }
 }

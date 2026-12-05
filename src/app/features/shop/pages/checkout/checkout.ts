@@ -30,9 +30,7 @@ export class Checkout {
   readonly processing = signal(false);
 
   cardholder = this.auth.currentUser()?.name ?? '';
-  cardNumber: string = this.auth.currentUser()?.demoCard === 'test-mastercard'
-    ? TEST_CARDS[1].number
-    : TEST_CARDS[0].number;
+  cardNumber: string = TEST_CARDS[0].number;
   expiry = '12/30';
   cvv = '';
 

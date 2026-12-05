@@ -4,7 +4,7 @@ This directory provides the shared Laravel 12 API for the Angular app. The boots
 registers Sanctum's stateful API middleware and uses the Eloquent `User` model
 with the `web` session guard. The profile, payroll, and finance routes already
 use `auth:sanctum`. Registration and session endpoints use the same web guard.
-Angular session integration is scheduled for Part 3.
+Angular uses that session for sign-in state and navigation.
 
 ## Local setup
 
@@ -33,8 +33,9 @@ php artisan serve --host=127.0.0.1 --port=8000
 
 Keep existing application keys and database settings on established
 installations. Keep local `.env` files out of Git. Use one hostname for the SPA
-and API during browser testing. The future Angular proxy should forward both
-`/api` and `/sanctum`. Include the browser origin's host and port in
+and API during browser testing. From the repository root, run `npm.cmd start`
+and open `http://localhost:4200`. The Angular development proxy forwards
+`/api` and `/sanctum` to Laravel on `127.0.0.1:8000`. Include the browser origin's host and port in
 `SANCTUM_STATEFUL_DOMAINS`. Use `SESSION_SECURE_COOKIE=false` for HTTP local
 development and `SESSION_SECURE_COOKIE=true` for HTTPS. The session cookie is
 HttpOnly. Angular reads the separate `XSRF-TOKEN` cookie to set the CSRF header.
@@ -72,8 +73,8 @@ through a new forward migration.
 | `GET /api/session` | Returns `200` with the current user or `{"user":null}`. |
 | `DELETE /api/session` | Returns `200` with `{"message":"Signed out."}`, invalidates the session, and rotates the CSRF token. |
 
-Registration, login, and session lookup return a `user` object containing only
-`id`, `name`, and `role`. Registration always assigns `trainee`. Invalid
+Registration, login, and session lookup return only the account's own `id`,
+`username`, `name`, `email`, and `role`. Registration always assigns `trainee`. Invalid
 fields and duplicate usernames or emails return `422`. Login allows six
 requests per minute for each username and IP pair and 30 per minute per IP.
 Registration allows 10 requests per minute per IP. Requests over a limit
@@ -85,6 +86,13 @@ cookies after login and logout. Writes without a valid token return `419`.
 For protected API calls, send `Accept: application/json` and a first-party
 origin or referrer listed in Sanctum's stateful domains. The server checks
 finance and payroll roles and profile ownership on protected requests.
+
+Angular restores the account from `GET /api/session` on startup, and route
+guards wait for that request. Browser demo accounts and their stored session
+IDs are obsolete. Admin account listing, role edits, and deletion are deferred
+until there are server endpoints. Demo memberships, fees, sales, and payroll
+data still need their domain integrations. Test them in a fresh browser
+profile to avoid collisions between legacy demo IDs and database user IDs.
 
 ## Module integration
 

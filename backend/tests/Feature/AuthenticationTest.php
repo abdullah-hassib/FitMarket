@@ -25,7 +25,7 @@ class AuthenticationTest extends TestCase
         $response = $this->postJson('/api/register', self::ACCOUNT)->assertCreated();
         $user = User::where('username', self::ACCOUNT['username'])->firstOrFail();
 
-        $response->assertExactJson(['user' => $user->only(['id', 'name', 'role'])]);
+        $response->assertExactJson(['user' => $user->only(['id', 'username', 'name', 'email', 'role'])]);
         $this->assertSame('trainee', $user->role);
         $this->assertNotSame(self::ACCOUNT['password'], $user->password);
         $this->assertTrue(Hash::check(self::ACCOUNT['password'], $user->password));
@@ -86,7 +86,7 @@ class AuthenticationTest extends TestCase
     public function test_login_rotates_session_and_logout_invalidates_it(): void
     {
         $user = User::create(self::ACCOUNT)->refresh();
-        $representation = ['user' => $user->only(['id', 'name', 'role'])];
+        $representation = ['user' => $user->only(['id', 'username', 'name', 'email', 'role'])];
         $this->getJson('/api/session')->assertOk()->assertExactJson(['user' => null]);
         $guestId = session()->getId();
 

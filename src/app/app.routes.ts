@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 import { ComingSoon } from './shared/components/coming-soon/coming-soon';
 import { authGuard, roleGuard } from './core/auth/auth.guard';
-import { budgetsGuard } from './features/budgets/services/budget-access';
 
 export const routes: Routes = [
   {
@@ -41,7 +40,7 @@ export const routes: Routes = [
   path: 'budgets',
   loadComponent: () =>
     import('./features/budgets/pages/budgets-page').then(m => m.BudgetsPage),
-  canActivate: [budgetsGuard]
+  canActivate: [roleGuard(['admin', 'accountant'])]
 },
 {
   path: 'login',

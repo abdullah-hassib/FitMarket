@@ -1,9 +1,8 @@
 
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Auth } from '../../../core/auth/auth';
-import { DemoCard } from '../../../models/user.model';
 
 @Component({
   selector: 'app-signup',
@@ -12,44 +11,33 @@ import { DemoCard } from '../../../models/user.model';
   styleUrl: './signup.css'
 })
 export class Signup {
-  private readonly auth = inject(Auth);
+  readonly auth = inject(Auth);
 
   username = '';
   name = '';
   email = '';
   password = '';
 
-  profilePicture = '';
-  preferencesText = '';
-  demoCard: DemoCard | '' = '';
-
-  errorMessage = '';
-  registered = false;
+  readonly errorMessage = signal('');
+  readonly registered = signal(false);
 
   async onSubmit(): Promise<void> {
-    this.errorMessage = '';
+    if (this.auth.busy()) return;
+    this.errorMessage.set('');
 
     const error = await this.auth.signup({
       username: this.username,
       name: this.name,
       email: this.email,
-      password: this.password,
-      profilePicture: this.profilePicture,
-
-      preferences: this.preferencesText
-        .split(',')
-        .map(value => value.trim())
-        .filter(Boolean),
-
-      demoCard: this.demoCard || undefined
+      password: this.password
     });
 
     if (error) {
-      this.errorMessage = error;
+      this.errorMessage.set(error);
       return;
     }
 
     this.password = '';
-    this.registered = true;
+    this.registered.set(true);
   }
 }
