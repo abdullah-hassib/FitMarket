@@ -1,80 +1,68 @@
-# FitMarket — Memberships (Milestone 1)
+# FitMarket memberships
 
-## Scope
+Run `php artisan migrate` from `backend/` to add the membership plans and
+subscriptions tables. The plans migration seeds three rows keyed by their
+unique slugs. A subsequent migrate leaves those rows in place.
 
-Frontend-only membership selection for the FitMarket gym academy, using fictional plans and simulated subscriptions. This is a mock workflow, **not** a real subscription, authorization, or payment system.
+| Plan | Price | Duration | Benefits |
+| --- | ---: | ---: | --- |
+| Basic | 500 EGP | 1 month | Gym access, basic equipment |
+| Standard | 1,200 EGP | 3 months | Gym access, group classes, fitness assessment |
+| Premium | 4,000 EGP | 12 months | Full gym access, group classes, personal training sessions, fitness assessment |
 
-## Feature structure
+## API
 
-- `src/app/features/memberships/models/membership.model.ts` — `MembershipPlan`, `MembershipStatus`, and `MembershipSubscription`.
-- `src/app/features/memberships/services/membership.service.ts` — available plans, subscriptions Signal, persistence, and subscription methods.
-- `src/app/features/memberships/pages/memberships-page/` — plan cards, request action, and per-user history.
-- `src/app/app.routes.ts` — `/memberships` should lazy-load `MembershipsPage`.
+| Request | Result |
+| --- | --- |
+| `GET /api/membership-plans` | Public catalog ordered by duration |
+| `GET /api/memberships` | Signed-in account's history |
+| `GET /api/memberships/{id}` | One owned subscription |
+| `POST /api/memberships` | Accepts `{"planId":"basic"}` and returns a pending subscription with `201` for a trainee |
+| `POST /api/memberships/{id}/cancel` | Cancels an eligible owned subscription |
 
-These paths describe the intended feature structure. Verify the implementation and successful build before merging.
+Responses wrap the resource or list in `data`. Mutations use the existing
+Sanctum session and CSRF cookie flow. Invalid plans return `422`, guests receive
+`401` for private routes, and non-trainees receive `403` on requests to create a
+subscription. Foreign subscription IDs return `404`. A duplicate open
+subscription or invalid state transition returns `409`.
 
-## Data model
+## Lifecycle
 
-A **plan** describes an offer: `id`, `name`, `priceEGP`, `durationMonths`, and `benefits`.
+- A trainee may have one pending or unexpired active subscription. Creation,
+  cancellation, and activation take an InnoDB lock on the owner row first, so
+  requests serialize even before the trainee has a subscription.
+- Owners may withdraw pending subscriptions at any time. Active subscriptions
+  can be cancelled from the start time through exactly 168 hours after it,
+  inclusive. Cancellation records `cancelledAt` and stops access. Repeat
+  cancellation and cancellation of expired subscriptions are rejected.
+- The trusted activation operation sets the start time and adds the selected
+  number of calendar months, clamping to the target month's last day.
+  An active subscription is reported as expired as soon as its end time is
+  reached. Queries and transition checks use that boundary without relying on
+  a scheduled job to rewrite rows.
+- The Angular page reads the catalog and its account-scoped history from
+  Laravel. It does not import localStorage memberships.
 
-A **subscription** records a user's selection: `id`, `userId` (the existing `User.id`), `planId`, `status`, `createdAt`, and optional `startDate`/`endDate`.
+## Part 5 integration
 
-Subscription statuses: `pending`, `active`, `expired`, `cancelled`. The planned UI currently requests *pending* subscriptions; it does not independently implement cancellation or automatic expiration.
+Use the subscription UUID as the invoice reference and use the stored user,
+price in integer cents, and plan duration as the source of truth. After
+verifying an invoice and a successful payment, invoke
+`Memberships::activateAfterPayment($ownerId, $subscriptionId)` within the
+same database transaction. Acquire locks in owner-first order when writing
+membership, invoice, and payment state. The activation operation accepts
+pending subscriptions only and has no public route.
 
-### Example mock plans
+Invoice creation, payments, and [PR #16](https://github.com/abdullah-hassib/FitMarket/pull/16)'s invoice voiding and
+refund behavior belong to Part 5. The fees page indicates that those
+operations are unavailable. Existing browser payment snapshots remain
+read-only for the demo budget and are excluded from the membership API.
 
-| Plan | Duration | Price (EGP) |
-| --- | ---: | ---: |
-| Basic | 1 month | 500 |
-| Standard | 3 months | 1,200 |
-| Premium | 12 months | 4,000 |
+## Verification
 
-Prices are fictional demo data, not real offers.
-
-## Workflow
-
-1. A visitor can browse plans; a signed-out visitor is sent to login before subscribing.
-2. A logged-in **trainee** requests a plan. The page uses `Auth.currentUser()` to identify the current user.
-3. `MembershipService.requestSubscription(userId, planId)` creates a `pending` subscription unless that user already has a `pending` or `active` one.
-4. The page displays the user's subscription history and current status.
-5. **Future Student Fees integration:** an authorized, successful **simulated** invoice payment will call `activateSubscription(subscriptionId)`, changing the subscription to `active` and assigning start/end dates.
-
-Do not activate a membership merely because the trainee clicked **Request Membership**. The invoice/payment flow is responsible for that transition.
-
-## State, storage, and integration contract
-
-- Angular `signal()` / `computed()` provide reactive updates.
-- The proposed storage key is `fitmarket_memberships_v1` in `localStorage`. This survives refreshes and browser restarts in the same browser profile; it is **not** shared with other devices.
-- `MembershipService.plans`: plans available for display.
-- `MembershipService.subscriptions()`: subscription records.
-- `getPlan(planId)`: plan lookup.
-- `getUserSubscriptions(userId)`: filter subscriptions for a user.
-- `requestSubscription(userId, planId)`: request a plan, returning a subscription or `null`.
-- `activateSubscription(subscriptionId)`: activate an eligible pending subscription, returning a boolean.
-
-**Student Fees module:** use a stable `subscriptionId` on the invoice so a simulated successful payment can activate exactly that membership. Ensure the invoice belongs to the intended user; avoid creating duplicate invoices for a single subscription.
-
-## Known limitations
-
-- All data is demo data stored in the browser. Users can modify localStorage; client-only role checks are not real authorization.
-- No real backend, card processing, or payment gateway.
-- Expiry and cancellation statuses are modeled, but automatic lifecycle transitions are not yet implemented.
-- Verify date handling near month-end boundaries.
-- The UI-level trainee rule is not a security boundary; a backend would need to enforce it in a real system.
-
-## Manual verification checklist
-
-- [ ] `npm run build` passes.
-- [ ] `/memberships` displays all three plans and benefits.
-- [ ] Signed-out visitors see login navigation.
-- [ ] A signed-in trainee can request a plan.
-- [ ] History shows the new subscription as **pending**.
-- [ ] Duplicate pending/active subscriptions are blocked for one user.
-- [ ] Data remains after refreshing the page.
-- [ ] A different user cannot see the trainee's history in the UI.
-- [ ] Admin/accountant accounts cannot request trainee subscriptions through the page.
-- [ ] After Student Fees integration, only simulated successful payment activates the matching subscription.
-
-## Next implementation task
-
-Build **Student Fees & Invoices**: invoice models, per-user invoice lists, controlled invoice creation, mock payment, payment history, and linkage to `activateSubscription(subscriptionId)`.
+`composer test` runs the backend suite on in-memory SQLite by default.
+The MySQL concurrency test is opt-in. Use a new disposable schema named
+`fitmarket_memberships_test_…`, point the process database variables to it,
+run `php artisan migrate`, and set `RUN_MYSQL_MEMBERSHIP_CONCURRENCY=1`.
+Run `composer test -- --filter MembershipConcurrencyTest` to exercise two
+independent connections and re-read the winning subscription through the API.

@@ -1,6 +1,16 @@
 <?php
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\FinanceController;
+use App\Http\Controllers\Api\MembershipController;
+
+Route::get('membership-plans', [MembershipController::class, 'plans']);
+Route::middleware('auth:sanctum')->prefix('memberships')->group(function (): void {
+  Route::get('/', [MembershipController::class, 'index']);
+  Route::post('/', [MembershipController::class, 'store']);
+  Route::get('/{id}', [MembershipController::class, 'show'])->whereUuid('id');
+  Route::post('/{id}/cancel', [MembershipController::class, 'cancel'])->whereUuid('id');
+});
+
 Route::middleware(['auth:sanctum', App\Http\Middleware\FinanceAccess::class])
   ->prefix('finance')
   ->group(function () {
