@@ -1,0 +1,87 @@
+# FitMarket shared Laravel backend
+
+This directory provides the shared Laravel 12 API for the Angular app. The bootstrap
+registers Sanctum's stateful API middleware and uses the Eloquent `User` model
+with the `web` session guard. The profile, payroll, and finance routes already
+use `auth:sanctum`. Shared registration, login, and logout are scheduled for
+Part 2, along with Angular session integration.
+
+## Local setup
+
+Use PHP 8.3, Composer 2, and a local MySQL database. Enable PDO MySQL and the
+extensions checked by Composer. Enable PDO SQLite for the default test suite.
+Run these commands from `backend/`:
+
+```powershell
+composer install
+composer check-platform-reqs
+php prepare.php
+```
+
+`prepare.php` creates the Laravel runtime directories and copies the example
+configuration only when a local `.env` is absent. Set the local connection
+details in that file and create the corresponding empty MySQL database. On a
+new local environment, generate an application key once:
+
+```powershell
+php artisan key:generate
+php artisan migrate
+php artisan migrate:status
+php artisan route:list
+php artisan serve --host=127.0.0.1 --port=8000
+```
+
+Keep existing application keys and database settings on established
+installations. Keep local `.env` files out of Git. Use one hostname for the SPA
+and API during browser testing. The future Angular proxy should forward both
+`/api` and `/sanctum`. Include the browser origin's host and port in
+`SANCTUM_STATEFUL_DOMAINS`. Use secure session cookies on HTTPS.
+
+The Composer lock targets PHP 8.3.0 so dependency resolution on a newer PHP
+version still respects the team's minimum runtime. Use the checked-in lock for
+normal installs. Verify any deliberate lock change with
+`composer validate --strict` and `composer check-platform-reqs`.
+
+## Migration order
+
+| Order | Migration | Tables |
+| --- | --- | --- |
+| 1 | `2026_11_27_000001_create_users_table.php` | `users` |
+| 2 | `2026_11_27_000002_create_user_profiles_table.php` | `user_profiles` |
+| 3 | `2026_11_27_000003_create_payroll_tables.php` | Staff profiles, adjustments, runs and records |
+| 4 | `2026_12_01_000001_create_finance_tables.php` | `departments`, `budget_entries` |
+
+The canonical users migration retains the finance schema and migration name.
+The shared model retains password hashing, the profile relationship, and
+payroll's role helpers. The supported roles are `admin`, `accountant`, and
+`trainee`, the schema default. Payroll's standalone schema used a 32-character
+role column, which can store all three roles. If a teammate database already
+applied the same users migration name, inspect the current schema and
+migration status on a disposable copy. Apply any required schema changes
+through a new forward migration.
+
+## Module integration
+
+- Finance retains the `/api/finance/*` contract, CLI event ingestion, and the
+  finance provider. The temporary finance `/api/session` bridge stays on its
+  source branch. Coordinate the shared session contract with the finance client
+  before enabling its browser flow.
+- Profile and payroll routes are loaded by `routes/api.php` from
+  `routes/profiles-payroll.php` with their existing methods, paths, and access
+  rules. Agree on which account fields profile edits may update before
+  enabling the profile UI. Payroll's sales data still needs the shop handoff.
+- Add authentication, memberships and fees, and shop and orders to this same
+  app. Use separately named domain migrations and the shared users table.
+  Register module route groups through `routes/api.php` and use
+  `auth:sanctum` plus domain-level role or ownership checks as appropriate.
+  Coordinate trusted ledger events with finance before wiring new producers.
+- The optional `FinanceDemoSeeder` and `PayrollSeeder` are for local demo
+  databases. The finance seeder requires a fictional `FINANCE_DEMO_PASSWORD`.
+
+## Backend verification
+
+Run `composer test` from `backend/`. It uses in-memory SQLite by default.
+For a MySQL test run, explicitly set `DB_CONNECTION=mysql` and the connection
+variables for a separate disposable test database before running it.
+`RefreshDatabase` can drop tables in the configured test database. The finance
+login/logout test is skipped while shared session endpoints are deferred.
