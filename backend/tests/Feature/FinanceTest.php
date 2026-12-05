@@ -169,12 +169,6 @@ class FinanceTest extends TestCase
   }
   public function test_real_session_login_and_logout(): void
   {
-    if (!collect(app('router')->getRoutes()->getRoutes())->contains(
-      fn ($route) => $route->uri() === 'api/session' && in_array('POST', $route->methods(), true),
-    )) {
-      $this->markTestSkipped('The shared session endpoints are scheduled for Part 2.');
-    }
-
     $u = $this->user();
     $this->postJson('/api/session', [
       'username' => $u->username,

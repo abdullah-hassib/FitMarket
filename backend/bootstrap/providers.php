@@ -1,2 +1,5 @@
 <?php
-return [App\Providers\FinanceServiceProvider::class];
+return [
+  App\Providers\AuthRateLimitServiceProvider::class,
+  App\Providers\FinanceServiceProvider::class,
+];

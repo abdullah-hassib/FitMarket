@@ -3,8 +3,8 @@
 This directory provides the shared Laravel 12 API for the Angular app. The bootstrap
 registers Sanctum's stateful API middleware and uses the Eloquent `User` model
 with the `web` session guard. The profile, payroll, and finance routes already
-use `auth:sanctum`. Shared registration, login, and logout are scheduled for
-Part 2, along with Angular session integration.
+use `auth:sanctum`. Registration and session endpoints use the same web guard.
+Angular session integration is scheduled for Part 3.
 
 ## Local setup
 
@@ -35,7 +35,9 @@ Keep existing application keys and database settings on established
 installations. Keep local `.env` files out of Git. Use one hostname for the SPA
 and API during browser testing. The future Angular proxy should forward both
 `/api` and `/sanctum`. Include the browser origin's host and port in
-`SANCTUM_STATEFUL_DOMAINS`. Use secure session cookies on HTTPS.
+`SANCTUM_STATEFUL_DOMAINS`. Use `SESSION_SECURE_COOKIE=false` for HTTP local
+development and `SESSION_SECURE_COOKIE=true` for HTTPS. The session cookie is
+HttpOnly. Angular reads the separate `XSRF-TOKEN` cookie to set the CSRF header.
 
 The Composer lock targets PHP 8.3.0 so dependency resolution on a newer PHP
 version still respects the team's minimum runtime. Use the checked-in lock for
@@ -60,17 +62,40 @@ applied the same users migration name, inspect the current schema and
 migration status on a disposable copy. Apply any required schema changes
 through a new forward migration.
 
+## Registration and sessions
+
+| Request | Contract |
+| --- | --- |
+| `GET /sanctum/csrf-cookie` | Returns `204` and initializes CSRF and session cookies. |
+| `POST /api/register` | Accepts `username`, `name`, `email`, and `password`. Requires a password of at least 12 characters and at most 72 bytes. Returns `201` with the new trainee. Registration leaves sign-in to the session endpoint. |
+| `POST /api/session` | Accepts `username` and `password`. Returns `200` and rotates the session ID on success, or `401` for incorrect credentials. |
+| `GET /api/session` | Returns `200` with the current user or `{"user":null}`. |
+| `DELETE /api/session` | Returns `200` with `{"message":"Signed out."}`, invalidates the session, and rotates the CSRF token. |
+
+Registration, login, and session lookup return a `user` object containing only
+`id`, `name`, and `role`. Registration always assigns `trainee`. Invalid
+fields and duplicate usernames or emails return `422`. Login allows six
+requests per minute for each username and IP pair and 30 per minute per IP.
+Registration allows 10 requests per minute per IP. Requests over a limit
+return `429`.
+
+Initialize CSRF before sending writes. Send the session cookie and the
+URL-decoded `XSRF-TOKEN` value as the `X-XSRF-TOKEN` header. Keep the latest
+cookies after login and logout. Writes without a valid token return `419`.
+For protected API calls, send `Accept: application/json` and a first-party
+origin or referrer listed in Sanctum's stateful domains. The server checks
+finance and payroll roles and profile ownership on protected requests.
+
 ## Module integration
 
 - Finance retains the `/api/finance/*` contract, CLI event ingestion, and the
-  finance provider. The temporary finance `/api/session` bridge stays on its
-  source branch. Coordinate the shared session contract with the finance client
-  before enabling its browser flow.
+  finance provider. The shared `/api/session` endpoints preserve the finance
+  client's session contract.
 - Profile and payroll routes are loaded by `routes/api.php` from
   `routes/profiles-payroll.php` with their existing methods, paths, and access
   rules. Agree on which account fields profile edits may update before
   enabling the profile UI. Payroll's sales data still needs the shop handoff.
-- Add authentication, memberships and fees, and shop and orders to this same
+- Add memberships and fees and shop and orders to this same
   app. Use separately named domain migrations and the shared users table.
   Register module route groups through `routes/api.php` and use
   `auth:sanctum` plus domain-level role or ownership checks as appropriate.
@@ -83,5 +108,5 @@ through a new forward migration.
 Run `composer test` from `backend/`. It uses in-memory SQLite by default.
 For a MySQL test run, explicitly set `DB_CONNECTION=mysql` and the connection
 variables for a separate disposable test database before running it.
-`RefreshDatabase` can drop tables in the configured test database. The finance
-login/logout test is skipped while shared session endpoints are deferred.
+`RefreshDatabase` can drop tables in the configured test database. The suite
+includes authentication, finance session compatibility, payroll, and profiles.
