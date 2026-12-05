@@ -1,10 +1,85 @@
 <section class="fees-page">
   <header class="page-header">
     <h1>Student Fees &amp; Invoices</h1>
-    <p>Membership invoices and payments are currently unavailable.</p>
-  </header>
-  <section class="section">
-    <p>You can check or withdraw a pending request from your membership history.</p>
+    <p>Manage your membership invoices and simulated payments.</p>
     <a routerLink="/memberships">View memberships</a>
-  </section>
+  </header>
+
+  @if (message()) { <p class="feedback" role="status">{{ message() }}</p> }
+  @if (error()) { <p class="feedback" role="alert">{{ error() }}</p> }
+  @if (!auth.currentUser()) {
+    <p><a routerLink="/login">Sign in</a> to view your invoices.</p>
+  } @else {
+    @if (loading()) { <p role="status">Loading billing records…</p> }
+    @if (loadError()) {
+      <p role="alert">Could not load all billing records.</p>
+      <button type="button" (click)="reload()">Retry</button>
+    }
+
+    @if (pending().length) {
+      <section class="section">
+        <h2>Pending Memberships</h2>
+        <div class="pending-list">
+          @for (sub of pending(); track sub.id) {
+            <article class="pending-card">
+              <strong>{{ planName(sub.planId) }} · {{ sub.priceEGP | currency:'EGP':'code' }}</strong>
+              <button type="button" [disabled]="saving()" (click)="issue(sub.id)">Issue Invoice</button>
+            </article>
+          }
+        </div>
+      </section>
+    }
+
+    <section class="section">
+      <h2>Invoices</h2>
+      @if (invoices().length) {
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Plan</th><th>Amount</th><th>Issued</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              @for (invoice of invoices(); track invoice.id) {
+                <tr>
+                  <td>{{ planName(invoice.planId) }}</td>
+                  <td>{{ invoice.amountCents / 100 | currency:'EGP':'code' }}</td>
+                  <td>{{ invoice.issuedAt | date:'mediumDate' }}</td>
+                  <td><span class="status" [class.paid]="invoice.status === 'paid'">{{ invoice.status }}</span></td>
+                  <td>
+                    @if (invoice.status === 'unpaid') {
+                      <label [for]="'method-' + invoice.id">Test payment method</label>
+                      <select [id]="'method-' + invoice.id" [(ngModel)]="method" [disabled]="saving()">
+                        <option value="test-visa">Test Visa (approve)</option>
+                        <option value="test-mastercard">Test Mastercard (approve)</option>
+                        <option value="test-decline">Test method (decline)</option>
+                      </select>
+                      <button type="button" [disabled]="saving()" (click)="pay(invoice.id)">Pay (Demo)</button>
+                    } @else if (invoice.canRefund) {
+                      <button type="button" [disabled]="saving()" (click)="refund(invoice.id)">Request Full Demo Refund</button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else if (!loading() && !loadError()) { <p>No invoices available.</p> }
+    </section>
+
+    <section class="section">
+      <h2>Payment History</h2>
+      @for (payment of payments(); track payment.id) {
+        <p>{{ payment.paidAt | date:'medium' }} · {{ payment.amountCents / 100 | currency:'EGP':'code' }} · {{ payment.method }}</p>
+      } @empty {
+        @if (!loading() && !loadError()) { <p>No successful payments recorded.</p> }
+      }
+    </section>
+
+    <section class="section">
+      <h2>Refund History</h2>
+      @for (refund of refunds(); track refund.id) {
+        <p>{{ refund.refundedAt | date:'medium' }} · {{ refund.amountCents / 100 | currency:'EGP':'code' }} · Invoice {{ refund.invoiceId.slice(0, 8) }}</p>
+      } @empty {
+        @if (!loading() && !loadError()) { <p>No refunds recorded.</p> }
+      }
+    </section>
+  }
 </section>

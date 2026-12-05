@@ -43,20 +43,44 @@ subscription or invalid state transition returns `409`.
 - The Angular page reads the catalog and its account-scoped history from
   Laravel. It does not import localStorage memberships.
 
-## Part 5 integration
+## Invoices, simulated payments, and refunds
 
-Use the subscription UUID as the invoice reference and use the stored user,
-price in integer cents, and plan duration as the source of truth. After
-verifying an invoice and a successful payment, invoke
-`Memberships::activateAfterPayment($ownerId, $subscriptionId)` within the
-same database transaction. Acquire locks in owner-first order when writing
-membership, invoice, and payment state. The activation operation accepts
-pending subscriptions only and has no public route.
+Run `php artisan migrate` to add `membership_invoices`, `membership_payments`,
+and `membership_refunds`. Unique foreign keys allow one invoice per
+subscription, one successful payment per invoice, and one full refund per
+payment. Amounts are stored in cents. Each invoice copies the server-owned
+subscription price and belongs to its trainee. All billing routes require a
+Sanctum session, and billing records are visible only to their owner.
 
-Invoice creation, payments, and [PR #16](https://github.com/abdullah-hassib/FitMarket/pull/16)'s invoice voiding and
-refund behavior belong to Part 5. The fees page indicates that those
-operations are unavailable. Existing browser payment snapshots remain
-read-only for the demo budget and are excluded from the membership API.
+| Request | Result |
+| --- | --- |
+| `GET /api/invoices` | Owned invoice history |
+| `GET /api/invoices/{id}` | One owned invoice and its refund eligibility |
+| `POST /api/invoices` | Accepts `subscriptionId`. Issues an unpaid invoice for a pending subscription, or returns the existing invoice on retry. |
+| `POST /api/invoices/{id}/pay` | Accepts `method` only. `test-visa` and `test-mastercard` approve; `test-decline` returns `422` without a payment or state change. A retry on a paid invoice returns the original payment. |
+| `GET /api/payments` | Successful payment history, including payments later refunded |
+| `POST /api/invoices/{id}/refund` | Requests an eligible full fictional refund with an empty body. Ineligible and repeated requests return `409`. |
+| `GET /api/refunds` | Full refund history |
+
+Payment marks the invoice paid and activates the pending subscription through
+the internal membership service. Cancelling a pending subscription voids its
+unpaid invoice. Cancelling an eligible active membership ends access and
+leaves its paid invoice intact until the owner explicitly requests a refund.
+Billing accepts fictional method codes only.
+
+**Team agreement pending.** [PR #16](https://github.com/abdullah-hassib/FitMarket/pull/16)
+describes cancellation without a refund, while its later demo code includes a
+separate refund operation. This milestone extension permits one full fictional
+refund when the paid membership was cancelled within 168 hours of activation.
+Eligibility uses the cancellation time and permits a later manual request.
+
+Billing locks the owner first and submits finance events synchronously within
+the payment or refund transaction. The finance income source ID is the paid
+invoice UUID. The expense uses the refund UUID and references the original
+invoice UUID as `originalId`. Both go to Training. If finance rejects an
+event, the transaction rolls back all billing and activation changes. The
+older demo budget still reads its legacy browser snapshot and does not import
+these server payments. Use the Laravel finance ledger for the new totals.
 
 ## Verification
 

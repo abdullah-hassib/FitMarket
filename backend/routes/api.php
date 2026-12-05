@@ -2,6 +2,17 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\Api\MembershipController;
+use App\Http\Controllers\Api\MembershipBillingController;
+
+Route::middleware('auth:sanctum')->group(function (): void {
+  Route::get('invoices', [MembershipBillingController::class, 'index']);
+  Route::post('invoices', [MembershipBillingController::class, 'store']);
+  Route::get('invoices/{id}', [MembershipBillingController::class, 'show'])->whereUuid('id');
+  Route::post('invoices/{id}/pay', [MembershipBillingController::class, 'pay'])->whereUuid('id');
+  Route::post('invoices/{id}/refund', [MembershipBillingController::class, 'refund'])->whereUuid('id');
+  Route::get('payments', [MembershipBillingController::class, 'payments']);
+  Route::get('refunds', [MembershipBillingController::class, 'refunds']);
+});
 
 Route::get('membership-plans', [MembershipController::class, 'plans']);
 Route::middleware('auth:sanctum')->prefix('memberships')->group(function (): void {

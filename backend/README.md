@@ -55,6 +55,7 @@ normal installs. Verify any deliberate lock change with
 | 4 | `2026_12_01_000001_create_finance_tables.php` | `departments`, `budget_entries` |
 | 5 | `2026_12_05_000001_create_membership_plans_table.php` | `membership_plans`, including the three catalog plans |
 | 6 | `2026_12_05_000002_create_membership_subscriptions_table.php` | `membership_subscriptions` |
+| 7 | `2026_12_05_000003_create_membership_billing_tables.php` | `membership_invoices`, `membership_payments`, `membership_refunds` |
 
 The canonical users migration retains the finance schema and migration name.
 The shared model retains password hashing, the profile relationship, and
@@ -105,10 +106,9 @@ profile to avoid collisions between legacy demo IDs and database user IDs.
   `routes/profiles-payroll.php` with their existing methods, paths, and access
   rules. Agree on which account fields profile edits may update before
   enabling the profile UI. Payroll's sales data still needs the shop handoff.
-- Membership plans and subscriptions are implemented in this app. See
-  [Memberships](../docs/memberships.md) for cancellation rules and the
-  invoice and payment integration boundary. Add fees and shop and orders
-  with separately named domain migrations and the shared users table.
+- Membership plans, subscriptions, and membership billing are implemented
+  in this app. See [Memberships](../docs/memberships.md) for cancellation,
+  simulated payment, manual refund, and finance reconciliation rules.
   Register module route groups through `routes/api.php` and use
   `auth:sanctum` plus domain-level role or ownership checks as appropriate.
   Coordinate trusted ledger events with finance before wiring new producers.

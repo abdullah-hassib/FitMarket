@@ -113,7 +113,7 @@
               <p>Cancelled: {{ subscription.cancelledAt | date:'mediumDate' }}</p>
             }
             @if (subscription.status === 'pending') {
-              <p>Awaiting payment. Membership invoices and payments are currently unavailable.</p>
+              <p>Awaiting payment. <a routerLink="/student-fees">Manage your invoice in Student Fees</a>.</p>
             }
             @if (subscription.canCancel) {
               <button class="subscribe-btn" type="button" [disabled]="saving()" (click)="cancel(subscription.id)">

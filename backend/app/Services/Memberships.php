@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\MembershipPlan;
+use App\Models\MembershipInvoice;
 use App\Models\MembershipStatus;
 use App\Models\MembershipSubscription;
 use App\Models\User;
@@ -52,6 +53,10 @@ class Memberships
             $subscription->cancelled_at = $now;
             $subscription->save();
 
+            MembershipInvoice::where('subscription_id', $id)
+                ->where('status', MembershipInvoice::UNPAID)
+                ->update(['status' => MembershipInvoice::VOID]);
+
             return $subscription;
         }, 3);
     }
@@ -77,7 +82,7 @@ class Memberships
         }, 3);
     }
 
-    private function lockOwner(int $id): User
+    public function lockOwner(int $id): User
     {
         return User::query()->lockForUpdate()->findOrFail($id);
     }

@@ -35,10 +35,21 @@ class MembershipSubscription extends Model
     {
         return match ($this->statusAt($now)) {
             MembershipStatus::Pending => true,
-            MembershipStatus::Active => $this->starts_at !== null
-                && $now->gte($this->starts_at)
-                && $now->lte($this->starts_at->addHours(168)),
+            MembershipStatus::Active => $this->withinCancellationWindow($now),
             default => false,
         };
+    }
+
+    public function wasCancelledWithinWindow(): bool
+    {
+        return $this->status === MembershipStatus::Cancelled
+            && $this->cancelled_at !== null
+            && $this->withinCancellationWindow($this->cancelled_at);
+    }
+
+    private function withinCancellationWindow(CarbonInterface $at): bool
+    {
+        return $this->starts_at !== null && $at->gte($this->starts_at)
+            && $at->lte($this->starts_at->addHours(168));
     }
 }

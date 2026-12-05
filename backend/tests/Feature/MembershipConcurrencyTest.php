@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Models\MembershipPlan;
+use App\Services\Memberships;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\Process\Process;
@@ -11,6 +13,47 @@ use Tests\TestCase;
 class MembershipConcurrencyTest extends TestCase
 {
     public function test_two_mysql_workers_create_at_most_one_pending_membership(): void
+    {
+        [$database, $owner] = $this->fixture();
+        $outcomes = $this->race($owner, [
+            $this->worker($database, $owner->id, 'request', 'basic'),
+            $this->worker($database, $owner->id, 'request', 'premium'),
+        ]);
+        $this->assertEqualsCanonicalizing(['CREATED', 'CONFLICT'], $outcomes);
+
+        $history = $this->actingAs($owner, 'web')->getJson('/api/memberships')
+            ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.status', 'pending');
+        $id = $history->json('data.0.id');
+        $this->getJson("/api/memberships/$id")->assertOk()->assertJsonPath('data.id', $id);
+    }
+
+    public function test_concurrent_billing_retries_preserve_one_invoice_payment_and_refund(): void
+    {
+        [$database, $owner] = $this->fixture();
+        $membership = app(Memberships::class)->request($owner, MembershipPlan::findOrFail('basic'));
+        $race = fn (string $operation, string $id): array => $this->race($owner, [
+            $this->worker($database, $owner->id, $operation, $id),
+            $this->worker($database, $owner->id, $operation, $id),
+        ]);
+        $invoices = $race('issue', $membership->id);
+        $this->assertSame($invoices[0], $invoices[1]);
+        $invoiceId = $invoices[0];
+        $this->assertDatabaseHas('membership_invoices', ['id' => $invoiceId, 'status' => 'unpaid']);
+        $payments = $race('pay', $invoiceId);
+        $this->assertSame($payments[0], $payments[1]);
+        $this->assertDatabaseHas('membership_payments', ['id' => $payments[0], 'invoice_id' => $invoiceId]);
+        app(Memberships::class)->cancel($owner, $membership->id);
+        $refunds = $race('refund', $invoiceId);
+        $this->assertContains('CONFLICT', $refunds);
+        $refundId = array_values(array_diff($refunds, ['CONFLICT']))[0];
+        $this->assertDatabaseHas('membership_refunds', ['id' => $refundId, 'payment_id' => $payments[0]]);
+        $this->assertSame(2, DB::table('budget_entries')->where('source', 'membership')
+            ->whereIn('source_id', [$invoiceId, $refundId])->count());
+        $this->actingAs($owner, 'web')->getJson("/api/invoices/$invoiceId")
+            ->assertOk()->assertJsonPath('data.status', 'refunded');
+    }
+
+    private function fixture(): array
     {
         if (getenv('RUN_MYSQL_MEMBERSHIP_CONCURRENCY') !== '1') {
             $this->markTestSkipped('Run separately against a migrated, disposable MySQL database.');
@@ -30,11 +73,11 @@ class MembershipConcurrencyTest extends TestCase
             'role' => 'trainee',
         ]);
 
-        $workers = [
-            $this->worker($database, $owner->id, 'basic'),
-            $this->worker($database, $owner->id, 'premium'),
-        ];
+        return [$database, $owner];
+    }
 
+    private function race(User $owner, array $workers): array
+    {
         try {
             DB::beginTransaction();
             try {
@@ -57,12 +100,7 @@ class MembershipConcurrencyTest extends TestCase
                 $this->assertSame(0, $worker->wait(), $worker->getErrorOutput());
                 $outcomes[] = trim(str_replace('READY', '', $worker->getOutput()));
             }
-            $this->assertEqualsCanonicalizing(['CREATED', 'CONFLICT'], $outcomes);
-
-            $history = $this->actingAs($owner, 'web')->getJson('/api/memberships')
-                ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.status', 'pending');
-            $id = $history->json('data.0.id');
-            $this->getJson("/api/memberships/$id")->assertOk()->assertJsonPath('data.id', $id);
+            return $outcomes;
         } finally {
             foreach ($workers as $worker) {
                 $worker->stop(0);
@@ -70,7 +108,7 @@ class MembershipConcurrencyTest extends TestCase
         }
     }
 
-    private function worker(string $database, int $ownerId, string $planId): Process
+    private function worker(string $database, int $ownerId, string $operation, string $id): Process
     {
         $code = <<<'PHP'
             <?php
@@ -82,12 +120,18 @@ class MembershipConcurrencyTest extends TestCase
                 exit(2);
             }
             $user = App\Models\User::findOrFail(getenv('MEMBERSHIP_TEST_OWNER'));
-            $plan = App\Models\MembershipPlan::findOrFail(getenv('MEMBERSHIP_TEST_PLAN'));
+            $operation = getenv('MEMBERSHIP_TEST_OPERATION');
+            $id = getenv('MEMBERSHIP_TEST_ID');
             echo "READY\n";
             flush();
             try {
-                app(App\Services\Memberships::class)->request($user, $plan);
-                echo "CREATED\n";
+                $result = match ($operation) {
+                    'request' => app(App\Services\Memberships::class)->request($user, App\Models\MembershipPlan::findOrFail($id)),
+                    'issue' => app(App\Services\MembershipBilling::class)->issue($user->id, $id),
+                    'pay' => app(App\Services\MembershipBilling::class)->pay($user->id, $id, 'test-visa'),
+                    'refund' => app(App\Services\MembershipBilling::class)->refund($user->id, $id),
+                };
+                echo $operation === 'request' ? "CREATED\n" : $result->id."\n";
             } catch (Symfony\Component\HttpKernel\Exception\HttpException $exception) {
                 if ($exception->getStatusCode() !== 409) throw $exception;
                 echo "CONFLICT\n";
@@ -97,7 +141,8 @@ class MembershipConcurrencyTest extends TestCase
         return new Process([PHP_BINARY], base_path(), [
             'MEMBERSHIP_TEST_DATABASE' => $database,
             'MEMBERSHIP_TEST_OWNER' => (string) $ownerId,
-            'MEMBERSHIP_TEST_PLAN' => $planId,
+            'MEMBERSHIP_TEST_OPERATION' => $operation,
+            'MEMBERSHIP_TEST_ID' => $id,
         ], $code, 15);
     }
 }
