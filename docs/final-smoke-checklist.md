@@ -1,32 +1,14 @@
-# Milestone 1 final browser walkthrough
+# Milestone 2 browser acceptance checklist
 
-## Role / access
-- [ ] Guest sees Home, Shop, Memberships, Login/Signup.
-- [ ] Register a trainee with fictional details. Sign in. The session survives refresh, but not an intentionally ended browser tab session.
-- [ ] Trainee cannot access `/budgets`, `/payroll`, `/admin/users` or `/admin/products`.
-- [ ] Admin/accountant can open permitted finance pages; admin can manage users and products.
+Use a disposable seeded environment and fictional credentials. Check desktop at 1440 px, tablet at 768 px and mobile at 390 px. Verify keyboard focus, labels, loading and empty states, and readable feedback on rejected requests.
 
-## Shopping / orders
-- [ ] Search/filter/sort products; empty state and sold-out stock are understandable.
-- [ ] Cart increase/decrease observes stock; discount and final total calculate correctly.
-- [ ] Checkout requires sign-in, creates order/receipt, reduces stock, and clears cart.
-- [ ] `/shop/orders` contains purchaser's order after refresh.
-- [ ] Switch to another demo user: neither My Orders nor direct receipt URL reveals the first user's order.
+- [ ] Register a trainee, sign in, refresh, and confirm logout invalidates the session.
+- [ ] Edit a profile and reload it. Check cross-account restrictions, guest access and an expired session.
+- [ ] Request a Basic membership and create its invoice. Decline a test payment, approve one, and verify the Training entry and activation. Cancel within seven days and request the manual simulated refund. Confirm one reversal and a rejected second refund.
+- [ ] Search, filter and sort the shop. Add a product to cart, simulate a decline and then an approval, check stock, and reload order history. Verify the Shop total equals the receipt and stock changes once after replay.
+- [ ] As an accountant, filter finance reports, save an expense, reload, and export a November 2026 payroll report.
+- [ ] As an admin, open product management and verify the account management page explains its deferred operations. As a trainee, confirm finance and payroll API requests return 403.
+- [ ] Remove the CSRF header from a state-changing request and expect 419. Stop the disposable backend, verify the UI reports a failure, and retry after restoring the API.
+- [ ] View the local performance diagnostics. Verify populated live LogRocket charts separately using the authorized fictional environment.
 
-## Memberships / fees / finance
-- [ ] A membership request generates an unpaid invoice. An unpaid invoice does NOT contribute to Training income.
-- [ ] Simulated payment marks invoice paid, activates membership and increases Training income once.
-- [ ] Completed Shop orders increase Shop budget income by the final after-discount amount, not twice.
-- [ ] Manual department expense persists after refresh. Filter/chart/table match.
-- [ ] Admin/accountant payroll generates a parseable JSON monthly report. Payroll expenses are NOT auto-imported into budgets and should not be described as net profit.
-
-## UX and requirements
-- [ ] Cookie preference toggles compact layout and persists after browser restart; no secret value is stored in it.
-- [ ] Session/local storage behavior explained in report.
-- [ ] Responsive desktop 1440px, tablet 768px, phone 390px; no horizontal page overflow and tables are scrollable when needed.
-- [ ] Tab through navigation, forms and checkout; focus visible; images have meaningful alternatives.
-- [ ] Production Angular build and Jasmine/Karma tests pass.
-- [ ] Three-page report contains actual names, GIU IDs, emails and ACTUAL screenshots, not placeholders.
-- [ ] Share runnable code and report using a link accessible to the TA; paste it into the GIU registration sheet before 14 November 2026.
-
-Automated visual smoke screenshots are demo-only. The test script seeds fictional sales/payment records in a disposable Chrome browser; no real user/payment data are involved.
+The automated run and its media are described in the [final handoff](M2_FINAL_HANDOFF.md).

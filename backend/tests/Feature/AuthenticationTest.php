@@ -13,6 +13,13 @@ class AuthenticationTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_session_bootstrap_sets_the_display_preference_without_overwriting_it(): void
+    {
+        $this->getJson('/api/session')->assertOk()->assertPlainCookie('fitmarket_compact_view', '0');
+        $this->withUnencryptedCookie('fitmarket_compact_view', '1')
+            ->get('/api/session')->assertOk()->assertCookieMissing('fitmarket_compact_view');
+    }
+
     private const ACCOUNT = [
         'username' => 'new-trainee',
         'name' => 'New Trainee',

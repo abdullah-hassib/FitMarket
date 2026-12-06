@@ -79,8 +79,7 @@ the payment or refund transaction. The finance income source ID is the paid
 invoice UUID. The expense uses the refund UUID and references the original
 invoice UUID as `originalId`. Both go to Training. If finance rejects an
 event, the transaction rolls back all billing and activation changes. The
-older demo budget still reads its legacy browser snapshot and does not import
-these server payments. Use the Laravel finance ledger for the new totals.
+integrated finance dashboard reads the Laravel ledger. The course brief leaves the optional refund policy to the team.
 
 ## Verification
 

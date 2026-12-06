@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Models\MembershipPlan;
+use App\Models\ShopProduct;
+use Illuminate\Database\Eloquent\Model;
 use App\Services\Memberships;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -76,12 +78,29 @@ class MembershipConcurrencyTest extends TestCase
         return [$database, $owner];
     }
 
-    private function race(User $owner, array $workers): array
+    public function test_concurrent_buyers_cannot_oversell_last_unit(): void
+    {
+        [$database, $first] = $this->fixture();
+        [, $second] = $this->fixture();
+        $product = ShopProduct::findOrFail(1);
+        $product->update(['stock' => 1]);
+        $outcomes = $this->race($product, [
+            $this->worker($database, $first->id, 'checkout', (string) Str::uuid()),
+            $this->worker($database, $second->id, 'checkout', (string) Str::uuid()),
+        ]);
+        $this->assertContains('CONFLICT', $outcomes);
+        $order = (int) array_values(array_diff($outcomes, ['CONFLICT']))[0];
+        $this->assertDatabaseHas('shop_orders', ['id' => $order, 'total_cents' => 250000]);
+        $this->assertDatabaseHas('shop_products', ['id' => 1, 'stock' => 0]);
+        $this->assertDatabaseHas('budget_entries', ['source' => 'order', 'source_id' => (string) $order]);
+    }
+
+    private function race(Model $gate, array $workers): array
     {
         try {
             DB::beginTransaction();
             try {
-                User::query()->lockForUpdate()->findOrFail($owner->id);
+                $gate->newQuery()->lockForUpdate()->findOrFail($gate->getKey());
                 foreach ($workers as $worker) {
                     $worker->start();
                 }
@@ -89,7 +108,7 @@ class MembershipConcurrencyTest extends TestCase
                     $this->assertTrue($worker->waitUntil(fn (string $type, string $output): bool => str_contains($output, 'READY')));
                 }
                 foreach ($workers as $worker) {
-                    $this->assertTrue($worker->isRunning(), 'Each independent request must wait for the same owner row.');
+                    $this->assertTrue($worker->isRunning(), 'Both requests must wait for the locked fixture.');
                 }
             } finally {
                 DB::rollBack(); // Release the test gate. This transaction performed no writes.
@@ -130,6 +149,10 @@ class MembershipConcurrencyTest extends TestCase
                     'issue' => app(App\Services\MembershipBilling::class)->issue($user->id, $id),
                     'pay' => app(App\Services\MembershipBilling::class)->pay($user->id, $id, 'test-visa'),
                     'refund' => app(App\Services\MembershipBilling::class)->refund($user->id, $id),
+                    'checkout' => app(App\Services\ShopCheckout::class)->place($user, [
+                        'checkoutKey' => $id, 'method' => 'test-visa',
+                        'items' => [['productId' => 1, 'quantity' => 1]],
+                    ]),
                 };
                 echo $operation === 'request' ? "CREATED\n" : $result->id."\n";
             } catch (Symfony\Component\HttpKernel\Exception\HttpException $exception) {

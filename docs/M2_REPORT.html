@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FitMarket · Milestone 2 report draft</title>
+<style>
+  @page { size: A4; margin: 15mm 18mm; }
+  * { box-sizing: border-box; }
+  body { font: 11pt/1.44 system-ui, sans-serif; color: #202b38; margin: 0; }
+  section + section { break-before: page; }
+  h1 { color: #124465; font-size: 25pt; margin: 5mm 0 3mm; line-height: 1.12; }
+  h2 { color: #124465; font-size: 14pt; margin: 6mm 0 2mm; }
+  p { margin: 0 0 3mm; }
+  .heading { border-top: 1.5mm solid #124465; padding-top: 3mm; font-size: 9pt; }
+  table { border-collapse: collapse; width: 100%; font-size: 9.5pt; }
+  th, td { text-align: left; vertical-align: top; padding: 2mm; border-bottom: 1px solid #c7d5e0; }
+  figure { margin: 4mm 0; }
+  img { max-width: 100%; max-height: 64mm; display: block; border: 1px solid #c7d5e0; }
+  figcaption, .note { font-size: 9pt; margin-top: 2mm; }
+  .metrics img { max-height: 47mm; }
+  @media screen { body { max-width: 190mm; margin: 8mm auto; padding: 0 8mm; } section { margin-bottom: 10mm; } }
+</style>
+</head>
+<body>
+<section>
+  <p class="heading">GIU · ICS 511 Web Programming · Winter 2026 · 1 / 3</p>
+  <h1>FitMarket</h1>
+  <p><strong>Milestone 2 report draft</strong> · Team name [confirm official registered team name]</p>
+  <p>FitMarket lets trainees manage a gym membership and fees, shop for equipment, and maintain their profiles. Staff use departmental financial reports and monthly payroll tools.</p>
+  <h2>Team and contributions</h2>
+  <table>
+    <thead><tr><th>Member</th><th>GIU details to supply</th><th>Contribution</th></tr></thead>
+    <tbody>
+      <tr><td>Hassib</td><td>[Full name, ID, university email]</td><td>Shared Laravel backend, authentication, memberships, billing and integration</td></tr>
+      <tr><td>Boody (Abdelrahman)</td><td>[Full name, ID, university email]</td><td>Profiles, payroll, feedback and QA</td></tr>
+      <tr><td>Kuwaity (Mohamed)</td><td>[Full name, ID, university email]</td><td>Sports Shop</td></tr>
+      <tr><td>Omar</td><td>[Full name, ID, university email]</td><td>Finance, budgets and performance monitoring</td></tr>
+    </tbody>
+  </table>
+  <h2>Application design</h2>
+  <p>Angular 22 handles views and reactive state. Laravel 12 controllers validate API requests and call domain services. Eloquent persists the records in MySQL. Department figures include approved Training and Shop activity and manual entries.</p>
+  <figure><img src="release-evidence/orders-desktop.png" alt="A completed fictional sports shop order in FitMarket order history"><figcaption>Order history after simulated checkout. Captured in the production Angular build against a disposable Laravel database.</figcaption></figure>
+</section>
+<section>
+  <p class="heading">FitMarket · Implementation and security · 2 / 3</p>
+  <h1>Backend and storage</h1>
+  <h2>REST and persistence</h2>
+  <p>Profile CRUD and payroll reporting run through Laravel API controllers. Membership plans and subscriptions, invoices, payments and refunds, catalog inventory and orders, and finance entries have separate Eloquent records. Eight migrations establish the shared schema, beginning with the canonical users table.</p>
+  <h2>Authentication and authorization</h2>
+  <p>Public signup creates a trainee. Laravel hashes passwords, throttles login, rotates the session on login, and invalidates it at logout. Angular restores state through <code>GET /api/session</code>. Sanctum uses an HttpOnly session cookie and a separate XSRF token for writes. Laravel checks staff roles and resource ownership on every protected API request.</p>
+  <h2>Transactions and accounting</h2>
+  <p>Membership and checkout services use database transactions and locks. Subscription validation blocks competing pending or active requests. Checkout validates stock and calculates item prices, discounts and totals on the server. A per-buyer retry key prevents repeat deductions. Successful membership payments activate subscriptions and post Training income. A separate eligible simulated refund posts a matching reversal. Approved positive-value orders post Shop income once.</p>
+  <h2>Storage choices</h2>
+  <p>MySQL holds permanent application records. Laravel owns authentication state and sessions. A local draft cart holds product IDs and quantities until checkout. The compact-display cookie stores a binary preference, initialized by Laravel. Checkout uses fictional methods and sends a method identifier. Card form values stay transient.</p>
+  <h2>Policy boundaries</h2>
+  <p>A self-service sale has no staff attribution. Payroll preview and reporting do not establish disbursement. Account listing and role editing are deferred. Refunds are simulated and manually requested after eligible cancellation.</p>
+</section>
+<section>
+  <p class="heading">FitMarket · Verification and performance · 3 / 3</p>
+  <h1>Release evidence</h1>
+  <h2>Testing</h2>
+  <p>Angular passed 115 tests each in Vitest and Jasmine/Karma, plus the production build. PHPUnit passed 48 tests and 462 assertions each on SQLite and MariaDB, with three race cases skipped by default. Those three cases then passed with 61 assertions on disposable MariaDB.</p>
+  <p>Chrome verified real signup, login and refresh, CSRF enforcement, role boundaries, checkout decline, approval and replay, membership billing and refund reconciliation, payroll reporting, finance save, and logout. Responsive captures covered desktop, tablet and mobile.</p>
+  <h2>Performance case study</h2>
+  <p>One local accountant walkthrough with the production build, Chrome and disposable SQLite measured the Budgets navigation at <strong>396.3 ms</strong> and the manual expense save and refresh at <strong>1393.8 ms</strong>. The six visible API samples showed zero failures. The save spanned the write and report refresh, so its interval was longer than the navigation interval. This single observation establishes instrumentation and supplies no percentile or before-and-after result.</p>
+  <figure class="metrics"><img src="release-evidence/local-finance-metrics.png" alt="FitMarket local finance diagnostics with the route, request and save metrics"><figcaption>Local diagnostics. The live LogRocket dashboard and case study require verification by a project member.</figcaption></figure>
+  <p class="note"><strong>Before submission:</strong> supply official team details, insert verified LogRocket chart evidence, record the two-minute demo, and verify the Drive link and registration-sheet entry.</p>
+</section>
+</body>
+</html>

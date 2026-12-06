@@ -1,5 +1,7 @@
 # FitMarket — Milestone 2 integration plan (working draft)
 
+> Historical planning document. See the [final handoff](M2_FINAL_HANDOFF.md) for current release status.
+
 **Due:** 2026-12-12. **Scope:** existing Angular FitMarket + Laravel REST API + MySQL migrations + cookie-based authentication + LogRocket + tests, report and demo.
 
 This document is the integration checklist; it does **not** claim that unfinished code or live tests have passed.

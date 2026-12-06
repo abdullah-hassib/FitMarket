@@ -46,6 +46,7 @@ jobs:
           php prepare.php
           php artisan migrate --no-interaction
           php artisan db:seed --class=FinanceDemoSeeder --no-interaction
+          php artisan db:seed --class=PayrollSeeder --no-interaction
           php artisan serve --host=127.0.0.1 --port=8988 --no-reload > /tmp/fitmarket-backend.log 2>&1 &
           curl --fail --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:8988/up
       - name: Install ephemeral Chrome automation
@@ -56,5 +57,5 @@ jobs:
         if: always()
         with:
           name: fitmarket-real-visual-evidence
-          path: visual-evidence/*.png
+          path: visual-evidence/
           if-no-files-found: warn

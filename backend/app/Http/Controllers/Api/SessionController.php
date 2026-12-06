@@ -49,9 +49,16 @@ class SessionController extends Controller
         return $this->userResponse($guard->user());
     }
 
-    public function show(): JsonResponse
+    public function show(Request $request): JsonResponse
     {
-        return $this->userResponse(Auth::guard('web')->user());
+        $response = $this->userResponse(Auth::guard('web')->user());
+        if (!in_array($request->cookie('fitmarket_compact_view'), ['0', '1'], true)) {
+            $response->withCookie(\Symfony\Component\HttpFoundation\Cookie::create('fitmarket_compact_view', '0')
+                ->withExpires(now()->addDays(30))->withSecure($request->isSecure() || config('session.secure'))
+                ->withHttpOnly(false)->withSameSite('lax'));
+        }
+
+        return $response;
     }
 
     public function destroy(Request $request): JsonResponse

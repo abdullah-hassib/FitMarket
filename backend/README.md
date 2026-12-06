@@ -93,10 +93,7 @@ finance and payroll roles and profile ownership on protected requests.
 
 Angular restores the account from `GET /api/session` on startup, and route
 guards wait for that request. Browser demo accounts and their stored session
-IDs are obsolete. Admin account listing, role edits, and deletion are deferred
-until there are server endpoints. Demo memberships, fees, sales, and payroll
-data still need their domain integrations. Test them in a fresh browser
-profile to avoid collisions between legacy demo IDs and database user IDs.
+IDs are obsolete. Admin account listing, role edits, and deletion remain deferred. Membership, billing, finance and shop records use Laravel and MySQL. The display preference is initialized by the session lookup when absent. Windows setup, test results, and demo fixtures are documented in the [final handoff](../docs/M2_FINAL_HANDOFF.md).
 
 ## Module integration
 
@@ -105,8 +102,7 @@ profile to avoid collisions between legacy demo IDs and database user IDs.
   client's session contract.
 - Profile and payroll routes are loaded by `routes/api.php` from
   `routes/profiles-payroll.php` with their existing methods, paths, and access
-  rules. Agree on which account fields profile edits may update before
-  enabling the profile UI. Payroll's sales data still needs the shop handoff.
+  rules. Profile contact details are separate from sign-in identity. Payroll uses saved inputs and its server-generated monthly report.
 - Membership plans, subscriptions, and membership billing are implemented
   in this app. See [Memberships](../docs/memberships.md) for cancellation,
   simulated payment, manual refund, and finance reconciliation rules.
@@ -123,3 +119,18 @@ For a MySQL test run, explicitly set `DB_CONNECTION=mysql` and the connection
 variables for a separate disposable test database before running it.
 `RefreshDatabase` can drop tables in the configured test database. The suite
 includes authentication, finance session compatibility, payroll, and profiles.
+
+## Integrated API
+
+| Area | Paths under /api | Access |
+| --- | --- | --- |
+| Profiles | POST /profiles and GET, PUT, DELETE /profiles/{userId} | Owner or admin |
+| Payroll | GET /payroll and /payroll/report, POST /payroll/run, PATCH /payroll/employees/{staffId}, PUT /payroll/adjustments | Admin and accountant |
+| Membership | GET /membership-plans and GET/POST /memberships, GET /memberships/{id}, POST /memberships/{id}/cancel | Catalog public, trainee creation, owner-scoped subscriptions |
+| Billing | GET/POST /invoices, GET /invoices/{id}, POST /invoices/{id}/pay and /invoices/{id}/refund, GET /payments and /refunds | Owner-scoped simulated billing |
+| Shop | GET /shop/products, POST /shop/products, PUT/DELETE /shop/products/{id}, GET/POST /shop/orders, GET /shop/orders/{id} | Public catalog, admin product writes, owner-scoped orders |
+| Finance | GET /finance/departments and /finance/summary, GET/POST /finance/entries, GET/PUT/DELETE /finance/entries/{entry} | Admin and accountant. Automatic entries are immutable |
+
+Use a test payment method. The API does not accept real cards. Run the
+shop and membership race tests only in a disposable MySQL schema with
+the opt-in environment flag documented in the release handoff.

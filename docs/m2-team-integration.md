@@ -7,9 +7,9 @@ billing. MySQL holds these modules' records.
 | Source | Reuse in place | Port and reconcile | Deferred |
 | --- | --- | --- | --- |
 | Feature base `8fce8225b481` | Laravel 12, PHP 8.3 lock, user migration/model, session routes, memberships, billing, FinanceEvents | Register teammate interceptors alongside the session-expiry interceptor | Account listing, role editing, account deletion |
-| Abdelrahman, [PR #17](https://github.com/abdullah-hassib/FitMarket/pull/17), `6898bed` | Profile and payroll Laravel controllers, migrations, seeder and tests already present | Profile form and API client, payroll page and API client, server report download, error normalization and feedback, updated specs | Browser demo and toggle code, duplicate scaffold and user migration |
+| Boody (Abdelrahman), [PR #17](https://github.com/abdullah-hassib/FitMarket/pull/17), `6898bed` | Profile and payroll Laravel controllers, migrations, seeder and tests already present | Profile form and API client, payroll page and API client, server report download, error normalization and feedback, updated specs | Browser demo and toggle code, duplicate scaffold and user migration |
 | Omar, [PR #18](https://github.com/abdullah-hassib/FitMarket/pull/18), `51a2f45` | Finance controller, middleware, migration, provider and tests already present | Finance store, dashboard, charts and reporting tests, LogRocket configuration and three metrics | FinanceSession bridge, PHP 8.4 lock and scaffold, live dashboard and case-study evidence |
-| Boody, `feature/shop` / PR #9 and existing shop follow-ups | Existing storefront, draft cart, checkout and admin screens | Server-backed catalog, inventory, demo checkout, owner-scoped receipts, and trusted Shop income | Staff attribution and account-synced carts |
+| Kuwaity (Mohamed), `feature/shop` / PR #9 and existing shop follow-ups | Existing storefront, draft cart, checkout and admin screens | Server-backed catalog, inventory, demo checkout, owner-scoped receipts, and trusted Shop income | Staff attribution and account-synced carts |
 
 GitHub's fetched branches and pull request heads contained the legacy Shop
 work. A newer Shop backend was unavailable. The follow-up implements it on
@@ -18,8 +18,8 @@ browser stock or orders. The browser cart is a draft of product IDs and
 quantities. Laravel validates it, locks products, computes prices and
 discounts in cents, and stores the receipt and trusted Shop income in one
 transaction. The API accepts fictional method codes and uses a per-buyer
-checkout key for retries. Admin inventory changes require the server role;
-updates based on stale stock are rejected. Order history is scoped to its owner.
+checkout key for retries. Admin inventory changes require the server role.
+Updates based on stale stock are rejected. Order history is scoped to its owner.
 
 Profile details belong to `user_profiles`. Editing the profile name or email
 does not change the account's sign-in identity. Payroll presents a preview based
@@ -82,3 +82,5 @@ Remove-Item Env:FINANCE_DEMO_PASSWORD
 
 The seeded usernames are `finance-admin`, `finance-accountant`, and
 `finance-trainee`. The payroll fixture adjustments are for November 2026.
+
+For current verification, evidence and the submission checklist, see the [final handoff](M2_FINAL_HANDOFF.md).

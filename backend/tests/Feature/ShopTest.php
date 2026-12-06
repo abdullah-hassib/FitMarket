@@ -69,6 +69,22 @@ class ShopTest extends TestCase
         return ['checkoutKey' => (string) Str::uuid(), 'items' => [['productId' => 1, 'quantity' => 2]], 'method' => 'test-visa'];
     }
 
+    public function test_free_order_posts_no_income_and_deleting_product_preserves_receipt(): void
+    {
+        $this->signIn();
+        $buyer = auth('web')->user();
+        ShopProduct::findOrFail(1)->update(['discount_bps' => 10000]);
+        $order = $this->postJson('/api/shop/orders', $this->cart())->assertCreated()
+            ->assertJsonPath('data.total', 0)->json('data.id');
+        $this->assertDatabaseCount('budget_entries', 0);
+        $this->signIn('admin');
+        $this->deleteJson('/api/shop/products/1')->assertOk();
+        app('auth')->forgetGuards();
+        $this->actingAs($buyer, 'web');
+        $this->getJson("/api/shop/orders/$order")->assertOk()
+            ->assertJsonPath('data.items.0.productName', 'Adjustable Dumbbell');
+    }
+
     private function signIn(string $role = 'trainee'): void
     {
         $name = 'shop-'.Str::uuid();
