@@ -4,22 +4,18 @@ import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
 import { Auth } from './core/auth/auth';
 import { sessionExpiryInterceptor } from './core/auth/session-expiry.interceptor';
-import { BUDGET_ROLE } from './features/budgets/services/budget-access';
+import { apiFeedbackInterceptor } from './core/http/api-feedback.interceptor';
+import { metricsInterceptor } from './core/performance/metrics.interceptor';
+import { PerformanceMetrics } from './core/performance/performance-metrics';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideHttpClient(withInterceptors([sessionExpiryInterceptor])),
+    provideHttpClient(withInterceptors([sessionExpiryInterceptor, metricsInterceptor, apiFeedbackInterceptor])),
     provideAppInitializer(() => {
+      void inject(PerformanceMetrics).start();
       void inject(Auth).restoreSession();
     }),
     provideRouter(routes),
-    {
-      provide: BUDGET_ROLE,
-      useFactory: () => {
-        const auth = inject(Auth);
-        return () => auth.currentRole();
-      }
-    }
   ]
 };

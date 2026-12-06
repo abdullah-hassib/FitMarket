@@ -63,9 +63,7 @@ export const routes: Routes = [
 },
   {
     path: 'admin/products',
-    loadComponent: () =>
-      import('./features/shop/pages/admin-products/admin-products')
-        .then(m => m.AdminProducts),
+    component: ComingSoon,
     canActivate: [roleGuard(['admin'])]
   },
 {

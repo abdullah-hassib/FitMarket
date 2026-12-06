@@ -1,9 +1,17 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
-import { Auth } from '../../../../core/auth/auth';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Auth } from '../../../../core/auth/auth';
+import { normalizeHttpError } from '../../../../core/http/api-error';
 import { SaleRecord } from '../../../../models/sale.model';
-import { CommissionPolicy, Employee, MonthlyPayrollAdjustment } from '../../models/payroll.model';
+import { Feedback } from '../../../../shared/services/feedback';
+import {
+  CommissionPolicy,
+  Employee,
+  MonthlyPayrollAdjustment,
+  MonthlyPayrollReport,
+} from '../../models/payroll.model';
+import { PayrollApiService } from '../../services/payroll-api.service';
 import { PayrollCalculationService } from '../../services/payroll-calculation.service';
 
 @Component({
@@ -13,61 +21,133 @@ import { PayrollCalculationService } from '../../services/payroll-calculation.se
   styleUrl: './payroll-page.css',
 })
 export class PayrollPage {
-  readonly selectedMonth = signal('2026-11');
-  readonly commissionRatePercent = signal(5);
-  // Temporary demo role. The route guard/current-user integration belongs to the shared auth module.
   private readonly auth = inject(Auth);
+  private readonly payrollApi = inject(PayrollApiService);
+  private readonly feedback = inject(Feedback);
 
-readonly canEdit = computed(() =>
-  this.auth.currentRole() === 'admin' ||
-  this.auth.currentRole() === 'accountant'
-);
-  readonly employees = signal<Employee[]>([
-    { id: 101, name: 'Nour Samir', jobTitle: 'Gym Manager', baseSalary: 12500 },
-    { id: 102, name: 'Mina Adel', jobTitle: 'Sales Coach', baseSalary: 8000 },
-    { id: 103, name: 'Laila Fathy', jobTitle: 'Receptionist', baseSalary: 6500 },
-  ]);
-  readonly adjustments = signal<MonthlyPayrollAdjustment[]>([
-    { employeeId: 101, month: '2026-11', allowances: 800, deductions: 0 },
-    { employeeId: 102, month: '2026-11', allowances: 600, deductions: 250 },
-    { employeeId: 103, month: '2026-11', allowances: 300, deductions: 100 },
-  ]);
-  // Mock shop data: only sales whose staffId matches an employee are credited.
-  readonly sales: readonly SaleRecord[] = [
-    { id: 5001, date: '2026-11-02', items: [], subtotal: 2400, discountAmount: 200, total: 2200, staffId: 102 },
-    { id: 5002, date: '2026-11-08', items: [], subtotal: 1200, discountAmount: 0, total: 1200, staffId: 101 },
-    { id: 5003, date: '2026-11-13', items: [], subtotal: 900, discountAmount: 100, total: 800 },
-    { id: 5004, date: '2026-10-29', items: [], subtotal: 1800, discountAmount: 0, total: 1800, staffId: 102 },
-  ];
+  private requestId = 0;
+  readonly selectedMonth = signal(new Date().toISOString().slice(0, 7));
+  readonly commissionRatePercent = signal(5);
+  readonly loading = signal(false);
+  readonly saving = signal(false);
+  readonly errorMessage = signal<string | null>(null);
+
+  readonly canEdit = computed(
+    () => this.auth.currentRole() === 'admin' || this.auth.currentRole() === 'accountant',
+  );
+
+  readonly employees = signal<Employee[]>([]);
+  readonly adjustments = signal<MonthlyPayrollAdjustment[]>([]);
+  readonly sales = signal<SaleRecord[]>([]);
+
   readonly policy = computed<CommissionPolicy>(() => ({
     rate: Math.max(0, Math.min(100, Number(this.commissionRatePercent()) || 0)) / 100,
     basis: 'sale-total-after-discount',
   }));
-  readonly rows = computed(() => this.payroll.createReport(this.employees(), this.selectedMonth(), this.adjustments(), this.sales, this.policy()).employees);
-  readonly totals = computed(() => this.payroll.createReport(this.employees(), this.selectedMonth(), this.adjustments(), this.sales, this.policy()).totals);
 
-  constructor(private readonly payroll: PayrollCalculationService) {}
+  readonly report = computed<MonthlyPayrollReport>(() =>
+    this.payroll.createReport(
+      this.employees(),
+      this.selectedMonth(),
+      this.adjustments(),
+      this.sales(),
+      this.policy(),
+    ),
+  );
+  readonly rows = computed(() => this.report().employees);
+  readonly totals = computed(() => this.report().totals);
 
-  updateEmployee(id: number, field: 'baseSalary', rawValue: number): void {
-    if (!this.canEdit()) return;
-    const value = Math.max(0, Number(rawValue) || 0);
-    this.employees.update((employees) => employees.map((employee) => employee.id === id ? { ...employee, [field]: value } : employee));
-  }
-
-  updateAdjustment(id: number, field: 'allowances' | 'deductions', rawValue: number): void {
-    if (!this.canEdit()) return;
-    const value = Math.max(0, Number(rawValue) || 0);
-    const month = this.selectedMonth();
-    this.adjustments.update((adjustments) => {
-      const current = adjustments.find((item) => item.employeeId === id && item.month === month);
-      if (!current) return [...adjustments, { employeeId: id, month, allowances: 0, deductions: 0, [field]: value }];
-      return adjustments.map((item) => item === current ? { ...item, [field]: value } : item);
+  constructor(private readonly payroll: PayrollCalculationService) {
+    effect(() => {
+      const month = this.selectedMonth();
+      const role = this.auth.currentRole();
+      if (role === 'admin' || role === 'accountant') {
+        void this.loadMonth(month);
+      } else {
+        this.requestId++;
+        this.loading.set(false);
+        this.employees.set([]);
+        this.adjustments.set([]);
+        this.sales.set([]);
+        if (role !== null) {
+          this.errorMessage.set('Only accountants or admins can view or modify payroll.');
+        }
+      }
     });
   }
 
-  exportJson(): void {
+  async loadMonth(month = this.selectedMonth()): Promise<void> {
+    const request = ++this.requestId;
+    const account = this.auth.currentUser();
+    this.loading.set(true);
+    this.employees.set([]);
+    this.adjustments.set([]);
+    this.sales.set([]);
+    this.errorMessage.set(null);
+    try {
+      const snapshot = await this.payrollApi.loadMonth(month);
+      if (request !== this.requestId || account !== this.auth.currentUser()) return;
+      this.employees.set(snapshot.employees);
+      this.adjustments.set(snapshot.adjustments);
+      this.sales.set(snapshot.sales);
+      this.commissionRatePercent.set(snapshot.commissionRatePercent);
+    } catch (err) {
+      if (request !== this.requestId || account !== this.auth.currentUser()) return;
+      const normalized = normalizeHttpError(err);
+      this.errorMessage.set(normalized.message);
+      this.feedback.error(normalized.message);
+    } finally {
+      if (request === this.requestId) this.loading.set(false);
+    }
+  }
+
+  async updateEmployee(id: number, rawValue: number): Promise<void> {
+    await this.save(() => this.payrollApi.updateBaseSalary(id, rawValue));
+  }
+
+  async updateAdjustment(id: number, field: "allowances" | "deductions", rawValue: number): Promise<void> {
+    const month = this.selectedMonth();
+    const current = this.adjustments().find(item => item.employeeId === id && item.month === month);
+    const adjustment = { employeeId: id, month, allowances: 0, deductions: 0, ...current, [field]: rawValue };
+    await this.save(() => this.payrollApi.upsertAdjustment(adjustment));
+  }
+
+  private async save(action: () => Promise<void>, message?: string): Promise<void> {
+    if (!this.canEdit() || this.saving() || this.loading()) return;
+    const account = this.auth.currentUser();
+    this.saving.set(true);
+    this.errorMessage.set(null);
+    try {
+      await action();
+      if (this.auth.currentUser() !== account) return;
+      await this.loadMonth();
+      if (message && !this.errorMessage()) this.feedback.success(message);
+    } catch (error) {
+      if (this.auth.currentUser() !== account) return;
+      const normalized = normalizeHttpError(error);
+      this.errorMessage.set(normalized.message);
+      this.feedback.error(normalized.message);
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
+  async runPayroll(): Promise<void> {
+    const month = this.selectedMonth();
+    await this.save(() => this.payrollApi.runMonthlyPayroll(month, this.commissionRatePercent()), "Payroll saved for " + month + ".");
+  }
+
+  async exportJson(): Promise<void> {
     if (!this.canEdit()) return;
-    const report = this.payroll.createReport(this.employees(), this.selectedMonth(), this.adjustments(), this.sales, this.policy());
+    const account = this.auth.currentUser();
+    let report: MonthlyPayrollReport;
+    try {
+      report = await this.payrollApi.fetchMonthlyReport(this.selectedMonth());
+    } catch (err) {
+      this.errorMessage.set(normalizeHttpError(err).message);
+      return;
+    }
+    if (this.auth.currentUser() !== account) return;
     const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -75,5 +155,6 @@ readonly canEdit = computed(() =>
     link.download = `fitmarket-payroll-${report.month}.json`;
     link.click();
     URL.revokeObjectURL(url);
+    this.feedback.success(`Exported payroll JSON for ${report.month}.`);
   }
 }
