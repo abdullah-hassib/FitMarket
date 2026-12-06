@@ -21,7 +21,7 @@ describe('OrderHistory', () => {
       providers: [
         provideRouter([]),
         { provide: Auth, useValue: { currentUser: user.asReadonly() } },
-        { provide: Sales, useValue: { getMyOrders: () => sales().filter(s => s.customerId === user()?.id) } }
+        { provide: Sales, useValue: { history: { isLoading: () => false, error: () => null }, getMyOrders: () => sales().filter(s => s.customerId === user()?.id) } }
       ]
     });
   });

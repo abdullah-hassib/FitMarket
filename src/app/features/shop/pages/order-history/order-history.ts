@@ -10,7 +10,7 @@ import { Sales } from '../../services/sales';
   styleUrl: './order-history.css'
 })
 export class OrderHistory {
-  private readonly sales = inject(Sales);
+  readonly sales = inject(Sales);
   readonly orders = computed(() => this.sales.getMyOrders());
   readonly totalSpent = computed(() =>
     this.orders().reduce((sum, order) => sum + Math.round(order.total * 100), 0) / 100

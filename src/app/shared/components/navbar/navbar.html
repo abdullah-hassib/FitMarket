@@ -26,7 +26,9 @@
         {{ preferences.compactView() ? 'Comfortable view' : 'Compact view' }}
       </button>
 
-      @if (auth.currentUser(); as user) {
+      @if (auth.restoring()) {
+        <span role="status">Checking session…</span>
+      } @else if (auth.currentUser(); as user) {
 
         <!-- Profile Picture -->
         <a
@@ -36,16 +38,7 @@
           title="My Profile"
         >
 
-          @if (user.profilePicture) {
-            <img
-              [src]="user.profilePicture"
-              [alt]="user.name + ' profile picture'"
-            />
-          } @else {
-            <span aria-hidden="true">
-              {{ user.name.charAt(0).toUpperCase() }}
-            </span>
-          }
+          <span aria-hidden="true">{{ user.name.charAt(0).toUpperCase() }}</span>
 
         </a>
 
@@ -54,8 +47,9 @@
           type="button"
           class="logout-btn"
           (click)="logout()"
+          [disabled]="auth.busy()"
         >
-          Logout
+          {{ auth.busy() ? 'Signing out…' : 'Logout' }}
         </button>
 
       } @else {
@@ -79,6 +73,13 @@
 
     </div>
   </div>
+
+  @if (auth.sessionMessage(); as message) {
+    <p role="alert">{{ message }}</p>
+    <button type="button" (click)="auth.retrySession()" [disabled]="auth.busy() || auth.restoring()">
+      Retry session check
+    </button>
+  }
 
   <!-- MAIN NAVIGATION -->
   <nav class="main-nav" aria-label="Main navigation">

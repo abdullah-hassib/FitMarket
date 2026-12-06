@@ -11,9 +11,21 @@
       {{ message() }}
     </p>
   }
+  @if (error()) {
+    <p class="feedback" role="alert">{{ error() }}</p>
+  }
+  @if (auth.restoring()) {
+    <p role="status">Checking your session…</p>
+  }
+  @if (memberships.plans.isLoading()) {
+    <p role="status">Loading membership plans…</p>
+  } @else if (memberships.plans.error()) {
+    <p role="alert">Could not load membership plans.</p>
+    <button type="button" (click)="memberships.plans.reload()">Retry plans</button>
+  }
 
   <div class="plans-grid">
-    @for (plan of memberships.plans; track plan.id) {
+    @for (plan of plans(); track plan.id) {
       <article class="plan-card">
 
         <h2>{{ plan.name }}</h2>
@@ -34,11 +46,11 @@
           }
         </ul>
 
-        @if (!auth.isLoggedIn()) {
+        @if (!auth.restoring() && !auth.isLoggedIn()) {
           <a routerLink="/login" class="subscribe-btn">
             Login to Subscribe
           </a>
-        } @else {
+        } @else if (auth.currentRole() === 'trainee') {
           <button
             type="button"
             class="subscribe-btn"
@@ -52,19 +64,27 @@
       </article>
     }
   </div>
+  @if (auth.currentUser() && auth.currentRole() !== 'trainee') {
+    <p>Only trainees can request memberships.</p>
+  }
 
   @if (auth.currentUser()) {
     <section class="history">
       <h2>My Membership History</h2>
 
-      @if (userSubscriptions().length === 0) {
+      @if (memberships.history.isLoading()) {
+        <p role="status">Loading membership history…</p>
+      } @else if (memberships.history.error()) {
+        <p role="alert">Could not load membership history.</p>
+        <button type="button" (click)="memberships.history.reload()">Retry history</button>
+      } @else if (userSubscriptions().length === 0) {
         <p>No memberships requested yet.</p>
       } @else {
         @for (subscription of userSubscriptions(); track subscription.id) {
           <article class="history-item">
 
             <strong>
-              {{ memberships.getPlan(subscription.planId)?.name }}
+              {{ planName(subscription.planId) }}
             </strong>
 
             <span class="status">
@@ -85,9 +105,20 @@
 
             @if (subscription.endDate) {
               <p>
-                Expires:
+                {{ subscription.status === 'expired' ? 'Expired:' : 'Scheduled end:' }}
                 {{ subscription.endDate | date:'mediumDate' }}
               </p>
+            }
+            @if (subscription.cancelledAt) {
+              <p>Cancelled: {{ subscription.cancelledAt | date:'mediumDate' }}</p>
+            }
+            @if (subscription.status === 'pending') {
+              <p>Awaiting payment. <a routerLink="/student-fees">Manage your invoice in Student Fees</a>.</p>
+            }
+            @if (subscription.canCancel) {
+              <button class="subscribe-btn" type="button" [disabled]="saving()" (click)="cancel(subscription.id)">
+                {{ subscription.status === 'pending' ? 'Withdraw Request' : 'Cancel Membership' }}
+              </button>
             }
 
           </article>

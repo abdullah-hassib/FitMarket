@@ -1,6 +1,11 @@
 
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { ResolveFn, Routes } from '@angular/router';
 import { authGuard } from '../../core/auth/auth.guard';
+
+import { ProductService } from './services/product';
+
+export const shopCatalog: ResolveFn<void> = () => inject(ProductService).reload();
 
 export const SHOP_ROUTES: Routes = [
   {

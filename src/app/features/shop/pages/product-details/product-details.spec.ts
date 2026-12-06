@@ -1,3 +1,4 @@
+import { provideShopTestCatalog } from '../../services/shop-test-catalog';
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
@@ -12,7 +13,7 @@ describe('ProductDetails', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ProductDetails],
-      providers: [
+      providers: [provideShopTestCatalog(),
         {
           provide: ActivatedRoute,
           useValue: {

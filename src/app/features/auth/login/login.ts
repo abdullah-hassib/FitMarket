@@ -1,5 +1,5 @@
 
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Auth } from '../../../core/auth/auth';
 
@@ -14,30 +14,13 @@ export class Login {
 
   username = '';
   password = '';
-  errorMessage = '';
+  readonly errorMessage = signal('');
 
   async onSubmit(): Promise<void> {
-  this.errorMessage = '';
-
-  const success = await this.auth.login(
-    this.username,
-    this.password
-  );
-
-  this.password = '';
-
-  if (!success) {
-    this.errorMessage = 'Invalid username or password.';
-  }
-}
-
-  logout(): void {
-    this.auth.logout();
-    this.username = '';
+    if (this.auth.busy()) return;
+    this.errorMessage.set('');
+    const error = await this.auth.login(this.username, this.password);
     this.password = '';
-    this.errorMessage = '';
+    this.errorMessage.set(error ?? '');
   }
-
-
-
 }

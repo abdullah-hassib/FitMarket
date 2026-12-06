@@ -15,10 +15,13 @@ export type MembershipStatus =
 
 export interface MembershipSubscription {
   id: string;
-  userId: number;
   planId: string;
+  priceEGP: number;
+  durationMonths: number;
   status: MembershipStatus;
+  canCancel: boolean;
   createdAt: string;
-  startDate?: string;
-  endDate?: string;
+  startDate: string | null;
+  endDate: string | null;
+  cancelledAt: string | null;
 }

@@ -1,0 +1,6 @@
+[
+  {"source":"order","sourceId":"demo-order-1","kind":"payment","amount":"100.00","date":"2026-12-01"},
+  {"source":"order","sourceId":"demo-refund-1","originalId":"demo-order-1","kind":"refund","amount":"25.00","date":"2026-12-02"},
+  {"source":"membership","sourceId":"demo-invoice-1","kind":"payment","amount":"50.00","date":"2026-12-01"},
+  {"source":"payroll","sourceId":"demo-run-1:staff-1","kind":"payroll","department":"Training","amount":"20.00","date":"2026-12-01"}
+]

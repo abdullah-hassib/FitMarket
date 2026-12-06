@@ -3,7 +3,9 @@
   <h1>Welcome to FitMarket</h1>
   <p>Sign in to your account</p>
 
-  @if (auth.isLoggedIn()) {
+  @if (auth.restoring()) {
+    <p role="status">Checking your session…</p>
+  } @else if (auth.isLoggedIn()) {
     <div class="login-success">
       <h2>Login successful!</h2>
       <p>
@@ -13,8 +15,8 @@
         Role: {{ auth.currentRole() }}
       </p>
 
-      <button type="button" (click)="logout()">
-        Logout
+      <button type="button" (click)="auth.logout()" [disabled]="auth.busy()">
+        {{ auth.busy() ? 'Signing out…' : 'Logout' }}
       </button>
     </div>
   } @else {
@@ -40,14 +42,14 @@
         required
       />
 
-      @if (errorMessage) {
+      @if (errorMessage()) {
         <p class="error" role="alert">
-          {{ errorMessage }}
+          {{ errorMessage() }}
         </p>
       }
 
-      <button type="submit" [disabled]="loginForm.invalid">
-        Login
+      <button type="submit" [disabled]="loginForm.invalid || auth.busy()">
+        {{ auth.busy() ? 'Signing in…' : 'Login' }}
       </button>
 
     </form>

@@ -1,3 +1,4 @@
+import { Sales } from '../../services/sales';
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
@@ -12,7 +13,7 @@ describe('OrderConfirmation', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [OrderConfirmation],
-      providers: [
+      providers: [{ provide: Sales, useValue: { history: { isLoading: () => false, error: () => null }, getSaleById: () => undefined } },
         {
           provide: ActivatedRoute,
           useValue: {
