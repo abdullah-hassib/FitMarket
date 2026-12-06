@@ -28,6 +28,7 @@ describe('Sales', () => {
     original.flush({}, { status: 500, statusText: 'Unavailable' });
     expect(await first).toBeNull();
     expect(cart.itemCount()).toBe(2);
+    expect(sessionStorage.getItem('fitmarket.shop.pending-checkout.v1')).toContain(checkoutKey);
 
     const retry = sales.completeSale('test-visa');
     http.expectOne('/sanctum/csrf-cookie').flush(null);
@@ -37,6 +38,7 @@ describe('Sales', () => {
     second.flush({ data: { id: 22 } });
     expect((await retry).id).toBe(22);
     expect(cart.itemCount()).toBe(0);
+    expect(sessionStorage.getItem('fitmarket.shop.pending-checkout.v1')).toBeNull();
     TestBed.tick();
     http.expectOne({ url: '/api/shop/orders', method: 'GET' }).flush({ data: [{ id: 22 }] });
     http.verify();

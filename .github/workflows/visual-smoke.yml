@@ -6,6 +6,9 @@ on:
     paths:
       - .github/workflows/visual-smoke.yml
       - scripts/visual-smoke.cjs
+      - src/**
+      - backend/**
+      - package-lock.json
 
 permissions:
   contents: read
@@ -13,6 +16,14 @@ permissions:
 jobs:
   visual-smoke:
     runs-on: ubuntu-latest
+    env:
+      APP_ENV: local
+      DB_CONNECTION: sqlite
+      DB_DATABASE: /tmp/fitmarket-smoke.sqlite
+      SESSION_DRIVER: file
+      SESSION_SECURE_COOKIE: 'false'
+      SANCTUM_STATEFUL_DOMAINS: 127.0.0.1:8877
+      FINANCE_DEMO_PASSWORD: fictional-smoke-password
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,10 +32,26 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, mbstring, xml
+          coverage: none
+      - name: Start Laravel with disposable fixtures
+        working-directory: backend
+        run: |
+          composer install --no-interaction --prefer-dist
+          touch "$DB_DATABASE"
+          export APP_KEY="base64:$(php -r 'echo base64_encode(random_bytes(32));')"
+          php prepare.php
+          php artisan migrate --no-interaction
+          php artisan db:seed --class=FinanceDemoSeeder --no-interaction
+          php artisan serve --host=127.0.0.1 --port=8988 --no-reload > /tmp/fitmarket-backend.log 2>&1 &
+          curl --fail --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:8988/up
       - name: Install ephemeral Chrome automation
         run: npm install --no-save puppeteer-core
       - name: Capture real responsive application screenshots
-        run: node scripts/visual-smoke.cjs
+        run: CHROME_BIN="$(command -v google-chrome)" node scripts/visual-smoke.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

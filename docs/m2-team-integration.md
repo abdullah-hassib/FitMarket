@@ -40,6 +40,12 @@ panel reports route loads, API results, and finance-save latency. To verify
 shop reconciliation, buy a discounted product as a trainee, sign in as an
 accountant, and compare the receipt total with the Shop income entry.
 
+The release smoke workflow exercises Chrome against the production Angular
+build and a disposable Laravel SQLite database. It verifies actual sign-in,
+CSRF and role enforcement, checkout replay, refund reconciliation, and the
+three local metrics. Its screenshots are local-app evidence. The live
+LogRocket dashboard still requires authenticated project access.
+
 ## Local run (PowerShell)
 
 From the repository root, open two terminals. Use an existing local
