@@ -1,6 +1,6 @@
 # FitMarket Milestone 2 release handoff
 
-**Submission verdict: blocked pending team evidence and delivery.** Engineering checks passed on the integration branch. The live LogRocket dashboard, official team details, two-minute recording and submission link are still pending. Release preparation is in [PR #19](https://github.com/abdullah-hassib/FitMarket/pull/19) from `integration/m2-final` into `main`. The release review starts from audited commit `6d784209dc1a`.
+**Submission verdict: GitHub implementation merged; course submission still blocked pending evidence and delivery.** PR #19 was merged into `main` on 2026-12-06 at merge commit `611dec49e059`. Both GitHub Actions workflows passed at its reviewed source head `1664dee7b9c1`. The live LogRocket dashboard, four university email addresses, two-minute recording and final Drive submission link remain pending. The registered team is **W7OOSH ANGULAR**; names and IDs are included in `docs/M2_REPORT.html`.
 
 ## 1. What was already complete
 
@@ -66,7 +66,7 @@ See [Omar's metric definitions and case-study procedure](OMAR_M2_HANDOFF.md#perf
 
 ## 6. Three-page report
 
-[Open the verified three-page PDF](../output/pdf/FitMarket-M2-Report.pdf) or the [editable source](M2_REPORT.html). The PDF uses genuine release screenshots and identifies missing submission details. Supply the registered team name and each member's full name, GIU ID and university email. Add the live LogRocket findings, then print to PDF in Chrome using A4 with browser headers and footers off. Confirm the resulting export still has three pages.
+[Open the verified three-page PDF](../output/pdf/FitMarket-M2-Report.pdf) or the [editable source](M2_REPORT.html). The PDF uses genuine release screenshots and identifies missing submission details. Team name **W7OOSH ANGULAR**, all four full names and GIU IDs are populated from the Milestone 1 report. Supply each member's GIU email. Add the live LogRocket findings, then print to PDF in Chrome using A4 with browser headers and footers off. Confirm the resulting export still has three pages.
 
 ## 7. Demo
 
@@ -101,14 +101,14 @@ npm.cmd start
 
 Open http://localhost:4200. Use `localhost:4200` in `SANCTUM_STATEFUL_DOMAINS` and set `SESSION_SECURE_COOKIE=false` on local HTTP. For HTTPS use secure cookies and a same-origin proxy. Preserve existing `backend/.env` values. See the [backend guide](../backend/README.md) and [fictional demo seed setup](m2-team-integration.md#local-run-powershell).
 
-## 10. Safe GitHub merge procedure
+## 10. GitHub merge outcome
 
-Review the HEAD of PR #19, confirm its base is `main`, review the diff and obtain the required green checks and team review. Verify the release gates above. Mark the PR ready and merge through GitHub after team approval. Then verify the base commit and archive the accompanying report and recording.
+PR #19 is **merged into `main`** at `611dec49e059`, following passing build/test and browser CI checks on `1664dee7b9c1`. No formal PR review was recorded; the user requested GitHub finalization. The merged source remains distinct from the still-incomplete course delivery (live LogRocket screenshots, team emails, PDF finalization, video, Drive sharing and GIU registration-sheet submission).
 
 ## 11. Course submission
 
 1. Fill the team details, review the final three-page PDF and export the two-minute video.
-2. After reviewing the final commit, export its runnable source with `git archive --format=zip --output=FitMarket-M2-source.zip HEAD`. Upload the source ZIP, reviewed PDF and video to the team Drive folder.
+2. Export the merged `main` commit's runnable source with `git archive --format=zip --output=FitMarket-M2-source.zip HEAD`. Upload the source ZIP, reviewed PDF and video to the team Drive folder.
 3. Verify the link in a signed-out window and paste it into the GIU registration sheet by **December 12, 2026**.
 
 ## 12. Known limitations
