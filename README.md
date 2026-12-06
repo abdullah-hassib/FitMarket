@@ -23,6 +23,10 @@ npm.cmd start
 
 Open http://localhost:4200. The dev proxy forwards relative API and Sanctum URLs to Laravel. Keep your existing local environment settings and application key. Public registration creates a trainee. For staff demos, seed a separate disposable database using fictional data.
 
+## Local demo admin
+
+From the repository root, run `php backend/artisan fitmarket:demo-admin`. Enter your fictional password at the two hidden prompts, then sign in as `finance-admin` at http://localhost:4200/login. The finance demo seeder creates missing accounts. Use the command when you want to reset the reserved admin.
+
 ## Verification and release documents
 
 - [Backend setup, migration order and API guide](backend/README.md)
@@ -30,4 +34,4 @@ Open http://localhost:4200. The dev proxy forwards relative API and Sanctum URLs
 - [Release handoff and actual verification results](docs/M2_FINAL_HANDOFF.md)
 - [Requirements audit](docs/M2_REQUIREMENTS.md)
 - [Browser acceptance checklist](docs/final-smoke-checklist.md)
-- [Report draft](docs/M2_REPORT.html) and [two-minute demo plan](docs/M2_DEMO.md)
+- [Three-page PDF report](output/pdf/FitMarket-M2-Report.pdf) and its [editable source](docs/M2_REPORT.html) and [two-minute demo plan](docs/M2_DEMO.md)

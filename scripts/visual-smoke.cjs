@@ -189,6 +189,8 @@ async function capture(page, name, width) {
       return ['fm_route_load', 'fm_api_request', 'fm_finance_save'].every(metric => panel?.textContent.includes(metric));
     });
     await capture(staff, 'local-finance-metrics', 1440);
+    const diagnostics = await staff.waitForSelector('details[open]');
+    await diagnostics.screenshot({ path: path.join(evidenceDir, 'local-finance-metrics-detail.png') });
     const metrics = await staff.$$eval('details[open] tbody tr', rows =>
       rows.map(row => Array.from(row.cells, cell => cell.textContent.trim())));
     fs.writeFileSync(path.join(evidenceDir, 'local-finance-metrics.json'), JSON.stringify(metrics, null, 2));

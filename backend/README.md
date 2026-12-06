@@ -45,6 +45,10 @@ version still respects the team's minimum runtime. Use the checked-in lock for
 normal installs. Verify any deliberate lock change with
 `composer validate --strict` and `composer check-platform-reqs`.
 
+## Local demo admin
+
+Run `php artisan fitmarket:demo-admin` from `backend/` in interactive PowerShell. Use a fictional password of at least 12 characters and at most 72 bytes, without surrounding spaces. The command creates or resets the original `finance-admin` fixture and verifies the credentials with the Laravel web guard. It prompts twice with input hidden and refuses an account that differs from the reserved fixture. It requires local or testing mode and an allowed local database. The existing finance seeder leaves passwords intact when it encounters an existing account.
+
 ## Migration order
 
 | Order | Migration | Tables |

@@ -13,13 +13,19 @@ One Laravel 12 backend with PHP 8.3, Angular 22, Laravel Sanctum and the canonic
 - Expanded real Chrome smoke to cover UI registration, session restoration, checkout decline and approval through the cart, replay, profile and payroll, membership billing and finance reconciliation. Browser CI now seeds payroll and uploads genuine screenshots and local metric samples.
 - Replaced Milestone 1 setup and smoke notes with current instructions. Added the official requirements matrix, report draft, demo timeline and handoff.
 
+### Demo admin login
+
+The running dev configuration pointed to local `fitmarket_dev`, where no `finance-admin` row existed. The existing finance demo seeder uses create-if-missing behavior. A real Angular login attempt through localhost confirmed a valid CSRF exchange, an HttpOnly session cookie, and Laravel's expected 401 for the unavailable account. The setup and reset flow was tested separately in disposable MariaDB with a successful Angular admin login, product-management access and logout.
+
+From the repository root, run `php backend/artisan fitmarket:demo-admin` in interactive PowerShell. Supply a fictional password when prompted, then sign in at http://localhost:4200/login as `finance-admin`. The command allows only the reserved demo identity and checks the password with Laravel before saving the transaction. Your development database was left unchanged during verification.
+
 ## 3. Requirement status
 
 | Status | Gate |
 | --- | --- |
 | PASS | Shared application, authentication, profile CRUD, module APIs, MySQL migrations, role and ownership controls, compact-display preference storage, simulated payments and finance reconciliation |
 | PASS | Frontend production build and test runners, disposable SQLite/MariaDB backend suites, MariaDB locking tests, real Chrome smoke |
-| PASS | Local samples for all three finance metrics, report draft and genuine browser screenshots |
+| PASS | Local samples for all three finance metrics, three-page PDF and genuine browser screenshots |
 | BLOCKED | Authorized LogRocket ingestion, dashboard screenshots and live case study |
 | BLOCKED | Official team identity fields, final PDF export with live evidence, two-minute video, and accessible Drive bundle recorded in the course sheet |
 | NOT REQUIRED | Salesperson attribution for self-service orders, posting payroll previews as paid expenses, automatic membership refunds, admin account CRUD and subscription email |
@@ -36,10 +42,10 @@ See the [source-based requirements audit](M2_REQUIREMENTS.md).
 | `composer validate --strict`, `composer install`, `composer check-platform-reqs` | Windows, PHP 8.3.37 | Passed using the existing lockfile |
 | `php artisan route:list` | Laravel 12 | 43 routes listed |
 | `php artisan migrate --no-interaction` and `php artisan migrate:status` | Disposable SQLite and XAMPP MariaDB 10.11.19 | All eight migrations applied on the test databases |
-| `composer test` | SQLite in memory | 48 passed, 462 assertions, 3 opt-in cases skipped |
-| `composer test` | Disposable XAMPP MariaDB | 48 passed, 462 assertions, 3 opt-in cases skipped |
+| `composer test` | SQLite in memory | 52 passed, 492 assertions, 3 opt-in cases skipped |
+| `composer test` | Disposable XAMPP MariaDB | 52 passed, 492 assertions, 3 opt-in cases skipped |
 | `composer test -- --filter MembershipConcurrencyTest` with `RUN_MYSQL_MEMBERSHIP_CONCURRENCY=1` | Same disposable MariaDB, independent connections | 3 passed, 61 assertions. Subscription creation, billing settlement and last-unit checkout |
-| `node scripts/visual-smoke.cjs` | Real Chrome, production Angular, isolated Laravel and fictional SQLite fixtures | Passed, including desktop 1440 px, tablet 768 px and mobile 390 px |
+| `node scripts/visual-smoke.cjs` | Real Chrome, production Angular, isolated Laravel with fictional SQLite and MariaDB fixtures | Passed, including desktop 1440 px, tablet 768 px and mobile 390 px |
 
 The session cookie regression initially omitted cookies from a Laravel JSON test request. The final test sends a normal first-party GET and passes in both suites. Chrome exercised profile edits and membership billing with browser API calls and checked their rendered results. Payroll generation used the browser API. Use the [browser checklist](final-smoke-checklist.md) for manual keyboard and layout checks across all pages. GitHub workflow conclusions are published on [PR #19](https://github.com/abdullah-hassib/FitMarket/pull/19/checks).
 
@@ -47,7 +53,7 @@ To rerun the races, create a disposable schema, set `APP_ENV=testing`, then set 
 
 ## 5. Performance and LogRocket
 
-The [local metric samples](release-evidence/local-finance-metrics.json) came from the production Angular browser walkthrough. One Budgets navigation measured 396.3 ms. One manual expense save plus report refresh measured 1393.8 ms. Six visible API samples had zero failures. This is a small, repeatable controlled observation. It provides neither a population percentile nor an improvement estimate.
+The [local metric samples](release-evidence/local-finance-metrics.json) came from the production Angular browser walkthrough. One Budgets navigation measured 381.2 ms. One manual expense save plus report refresh measured 1422.3 ms. Six visible API samples had zero failures. This is a small, repeatable controlled observation. It provides neither a population percentile nor an improvement estimate.
 
 External recording remains disabled in `public/telemetry-config.json`. Omar needs authorized access to the FitMarket LogRocket project.
 
@@ -60,7 +66,7 @@ See [Omar's metric definitions and case-study procedure](OMAR_M2_HANDOFF.md#perf
 
 ## 6. Three-page report
 
-[Open the A4 print draft](M2_REPORT.html). It uses genuine release screenshots. A Chrome print check produced exactly three A4 pages and loaded both figures. Supply the registered team name and each member's full name, GIU ID and university email. Add the live LogRocket findings, then print to PDF in Chrome using A4 with browser headers and footers off. Confirm the resulting export still has three pages.
+[Open the verified three-page PDF](../output/pdf/FitMarket-M2-Report.pdf) or the [editable source](M2_REPORT.html). The PDF uses genuine release screenshots and identifies missing submission details. Supply the registered team name and each member's full name, GIU ID and university email. Add the live LogRocket findings, then print to PDF in Chrome using A4 with browser headers and footers off. Confirm the resulting export still has three pages.
 
 ## 7. Demo
 
@@ -102,7 +108,7 @@ Review the HEAD of PR #19, confirm its base is `main`, review the diff and obtai
 ## 11. Course submission
 
 1. Fill the team details, review the final three-page PDF and export the two-minute video.
-2. Upload runnable source with setup instructions, PDF and video to the team Drive folder.
+2. After reviewing the final commit, export its runnable source with `git archive --format=zip --output=FitMarket-M2-source.zip HEAD`. Upload the source ZIP, reviewed PDF and video to the team Drive folder.
 3. Verify the link in a signed-out window and paste it into the GIU registration sheet by **December 12, 2026**.
 
 ## 12. Known limitations
