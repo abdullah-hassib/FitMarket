@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { ComingSoon } from './shared/components/coming-soon/coming-soon';
+import { shopCatalog } from './features/shop/shop.routes';
 import { authGuard, roleGuard } from './core/auth/auth.guard';
 
 export const routes: Routes = [
@@ -11,6 +11,8 @@ export const routes: Routes = [
   },
   {
     path: 'shop',
+    resolve: { catalog: shopCatalog },
+    runGuardsAndResolvers: 'always',
     loadChildren: () =>
       import('./features/shop/shop.routes').then(m => m.SHOP_ROUTES)
   },
@@ -63,7 +65,8 @@ export const routes: Routes = [
 },
   {
     path: 'admin/products',
-    component: ComingSoon,
+    loadComponent: () => import('./features/shop/pages/admin-products/admin-products').then(m => m.AdminProducts),
+    resolve: { catalog: shopCatalog },
     canActivate: [roleGuard(['admin'])]
   },
 {

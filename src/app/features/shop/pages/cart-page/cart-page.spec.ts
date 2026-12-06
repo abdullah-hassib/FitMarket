@@ -1,3 +1,4 @@
+import { provideShopTestCatalog } from '../../services/shop-test-catalog';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CartPage } from './cart-page';
 import { provideRouter } from '@angular/router';
@@ -11,7 +12,7 @@ describe('CartPage', () => {
     localStorage.removeItem('fitmarket.shop.products.v1');
     await TestBed.configureTestingModule({
       imports: [CartPage],
-      providers: [provideRouter([])]
+      providers: [provideShopTestCatalog(), provideRouter([])]
     }).compileComponents();
 
     fixture = TestBed.createComponent(CartPage);

@@ -9,25 +9,36 @@ billing. MySQL holds these modules' records.
 | Feature base `8fce8225b481` | Laravel 12, PHP 8.3 lock, user migration/model, session routes, memberships, billing, FinanceEvents | Register teammate interceptors alongside the session-expiry interceptor | Account listing, role editing, account deletion |
 | Abdelrahman, [PR #17](https://github.com/abdullah-hassib/FitMarket/pull/17), `6898bed` | Profile and payroll Laravel controllers, migrations, seeder and tests already present | Profile form and API client, payroll page and API client, server report download, error normalization and feedback, updated specs | Browser demo and toggle code, duplicate scaffold and user migration |
 | Omar, [PR #18](https://github.com/abdullah-hassib/FitMarket/pull/18), `51a2f45` | Finance controller, middleware, migration, provider and tests already present | Finance store, dashboard, charts and reporting tests, LogRocket configuration and three metrics | FinanceSession bridge, PHP 8.4 lock and scaffold, live dashboard and case-study evidence |
-| Boody, `feature/shop` / PR #9 and existing shop follow-ups | Legacy demo storefront and cart | Defer browser-only product administration at its guarded route | Milestone 2 product and inventory migrations/controllers, cart and order APIs, server-owned totals and checkout, ownership and stock transactions, trusted FinanceEvents hookup, attributed sales for payroll, tests |
+| Boody, `feature/shop` / PR #9 and existing shop follow-ups | Existing storefront, draft cart, checkout and admin screens | Server-backed catalog, inventory, demo checkout, owner-scoped receipts, and trusted Shop income | Staff attribution and account-synced carts |
 
 GitHub's fetched branches and pull request heads contained the legacy Shop
-work. A newer Shop backend was unavailable. Boody needs to publish the
-Laravel and Angular handoff on an identifiable branch or PR. The remaining
-demo shop uses browser storage for stock and orders and must be treated as
-a demo. It feeds neither the finance dashboard nor the payroll API.
+work. A newer Shop backend was unavailable. The follow-up implements it on
+the integration branch using the existing shop UI. It does not import old
+browser stock or orders. The browser cart is a draft of product IDs and
+quantities. Laravel validates it, locks products, computes prices and
+discounts in cents, and stores the receipt and trusted Shop income in one
+transaction. The API accepts fictional method codes and uses a per-buyer
+checkout key for retries. Admin inventory changes require the server role;
+updates based on stale stock are rejected. Order history is scoped to its owner.
 
 Profile details belong to `user_profiles`. Editing the profile name or email
 does not change the account's sign-in identity. Payroll presents a preview based
 on API inputs and exports the server report with the server's saved rate.
-Payroll has no live Shop commissions or finance expense producer in this
-integration. Membership income and refunds flow to Training exactly once.
+Self-service orders do not establish staff commission attribution.
+Payroll expense posting still requires a finalized disbursement policy.
+Membership income and refunds flow to Training, and positive order totals
+flow to Shop once per paid order. Fully discounted orders produce no income.
 
 The three telemetry events are `fm_route_load`, `fm_api_request`, and
 `fm_finance_save`. Local measurement and diagnostics are available with
 external capture disabled by default. An approved demo environment can
 set `enabled` in `public/telemetry-config.json`. Dashboard ingestion and
 case-study evidence still need verification in the LogRocket project.
+To exercise the local diagnostics, open the finance page, navigate away and
+back, and save a manual expense in a disposable demo database. The diagnostics
+panel reports route loads, API results, and finance-save latency. To verify
+shop reconciliation, buy a discounted product as a trainee, sign in as an
+accountant, and compare the receipt total with the Shop income entry.
 
 ## Local run (PowerShell)
 

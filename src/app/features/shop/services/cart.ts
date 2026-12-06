@@ -27,24 +27,11 @@ constructor() {
   if (saved !== null) {
     const seen = new Set<number>();
 
-    const validItems = saved.filter(item => {
-      const product = this.productService.getProductById(
-        item.productId
-      );
-
-      if (
-        !product ||
-        item.quantity > product.stock ||
-        seen.has(item.productId)
-      ) {
-        return false;
-      }
-
+    this._items.set(saved.filter(item => {
+      if (seen.has(item.productId)) return false;
       seen.add(item.productId);
       return true;
-    });
-
-    this._items.set(validItems);
+    }));
   }
 
   effect(() => {

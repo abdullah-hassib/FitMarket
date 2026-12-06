@@ -3,6 +3,17 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\Api\MembershipController;
 use App\Http\Controllers\Api\MembershipBillingController;
+use App\Http\Controllers\Api\ShopController;
+
+Route::get('shop/products', [ShopController::class, 'products']);
+Route::middleware('auth:sanctum')->prefix('shop')->group(function (): void {
+  Route::post('products', [ShopController::class, 'saveProduct']);
+  Route::put('products/{id}', [ShopController::class, 'saveProduct'])->whereNumber('id');
+  Route::delete('products/{id}', [ShopController::class, 'deleteProduct'])->whereNumber('id');
+  Route::get('orders', [ShopController::class, 'orders']);
+  Route::get('orders/{id}', [ShopController::class, 'showOrder'])->whereNumber('id');
+  Route::post('orders', [ShopController::class, 'checkout']);
+});
 
 Route::middleware('auth:sanctum')->group(function (): void {
   Route::get('invoices', [MembershipBillingController::class, 'index']);

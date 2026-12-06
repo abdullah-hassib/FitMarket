@@ -13,7 +13,7 @@ import { ProductService } from '../../services/product';
 export class Shop {
 
   // Get products from the shared ProductService
-  private readonly productService = inject(ProductService);
+  readonly productService = inject(ProductService);
 
   readonly products = this.productService.products;
 

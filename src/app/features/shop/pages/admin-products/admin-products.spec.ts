@@ -1,3 +1,4 @@
+import { provideShopTestCatalog } from '../../services/shop-test-catalog';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AdminProducts } from './admin-products';
 
@@ -7,7 +8,7 @@ describe('AdminProducts', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [AdminProducts],
+      imports: [AdminProducts], providers: [provideShopTestCatalog()],
     }).compileComponents();
 
     fixture = TestBed.createComponent(AdminProducts);
@@ -20,7 +21,7 @@ describe('AdminProducts', () => {
   });
 
 
-it('should add a product through the admin component', () => {
+it('should add a product through the admin component', async () => {
   component.formProduct = {
     id: 0,
     name: 'Yoga Mat',
@@ -30,7 +31,7 @@ it('should add a product through the admin component', () => {
     discountPercent: 10
   };
 
-  component.saveProduct();
+  await component.saveProduct();
 
   const added = component.productService.products()
     .find(p => p.name === 'Yoga Mat');
@@ -39,19 +40,19 @@ it('should add a product through the admin component', () => {
   expect(added?.price).toBe(450);
 });
 
-it('should edit an existing product', () => {
+it('should edit an existing product', async () => {
   const product = component.productService.getProductById(1)!;
 
   component.editProduct(product);
   component.formProduct.price = 3000;
-  component.saveProduct();
+  await component.saveProduct();
 
   expect(
     component.productService.getProductById(1)?.price
   ).toBe(3000);
 });
 
-it('should reject invalid product data', () => {
+it('should reject invalid product data', async () => {
   component.formProduct = {
     id: 0,
     name: '',
@@ -61,10 +62,10 @@ it('should reject invalid product data', () => {
     discountPercent: 150
   };
 
-  component.saveProduct();
+  await component.saveProduct();
 
   expect(component.productService.products().length).toBe(4);
-  expect(component.message()).toContain('Unable to save');
+  expect(component.message()).toContain('Invalid product');
 });
 
 it('should identify low-stock products', () => {

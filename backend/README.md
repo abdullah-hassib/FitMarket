@@ -56,6 +56,7 @@ normal installs. Verify any deliberate lock change with
 | 5 | `2026_12_05_000001_create_membership_plans_table.php` | `membership_plans`, including the three catalog plans |
 | 6 | `2026_12_05_000002_create_membership_subscriptions_table.php` | `membership_subscriptions` |
 | 7 | `2026_12_05_000003_create_membership_billing_tables.php` | `membership_invoices`, `membership_payments`, `membership_refunds` |
+| 8 | `2026_12_06_000001_create_shop_tables.php` | `shop_products`, `shop_orders` |
 
 The canonical users migration retains the finance schema and migration name.
 The shared model retains password hashing, the profile relationship, and

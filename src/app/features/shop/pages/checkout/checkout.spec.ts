@@ -1,3 +1,4 @@
+import { provideShopTestCatalog } from '../../services/shop-test-catalog';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { signal } from '@angular/core';
@@ -10,19 +11,26 @@ describe('demo checkout', () => {
   let component: Checkout;
   let fixture: ComponentFixture<Checkout>;
   let cart: Cart;
-  let sales: Sales;
+  const attempts: string[] = [];
   const user = signal({ id: 42, name: 'Demo Customer', demoCard: 'test-visa' });
   const visited: (string | number)[][] = [];
 
   beforeEach(async () => {
     visited.length = 0;
+    attempts.length = 0;
     localStorage.removeItem('fitmarket.shop.cart.v1');
     localStorage.removeItem('fitmarket.shop.products.v1');
     localStorage.removeItem('fitmarket.shop.sales.v1');
     localStorage.removeItem('fitmarket_sound_enabled_v1');
     await TestBed.configureTestingModule({
       imports: [Checkout],
-      providers: [
+      providers: [provideShopTestCatalog(),
+        { provide: Sales, useValue: { completeSale: async (method: string) => {
+          attempts.push(method);
+          if (method === 'test-declined') throw new Error('The simulated payment was declined.');
+          cart.clearCart();
+          return { id: 1 };
+        } } },
         { provide: Auth, useValue: { currentUser: user.asReadonly() } },
         { provide: Router, useValue: { navigate: async (parts: (string | number)[]) => { visited.push(parts); return true; } } }
       ]
@@ -30,7 +38,6 @@ describe('demo checkout', () => {
     fixture = TestBed.createComponent(Checkout);
     component = fixture.componentInstance;
     cart = TestBed.inject(Cart);
-    sales = TestBed.inject(Sales);
     await fixture.whenStable();
   });
 
@@ -47,7 +54,7 @@ describe('demo checkout', () => {
     component.cardNumber = '4111 1111 1111 1111';
     component.cvv = '123';
     await component.placeOrder();
-    expect(sales.sales().length).toBe(0);
+    expect(attempts).toEqual([]);
     expect(cart.items()[0].quantity).toBe(2);
     expect(component.errorMessage()).toContain('test card');
     expect(component.cvv).toBe('');
@@ -59,7 +66,7 @@ describe('demo checkout', () => {
     component.selectTestCard('4000 0000 0000 0002');
     component.cvv = '123';
     await component.placeOrder();
-    expect(sales.sales()).toEqual([]);
+    expect(attempts).toEqual(['test-declined']);
     expect(cart.itemCount()).toBe(1);
     expect(component.errorMessage()).toContain('declined');
   });
@@ -73,10 +80,7 @@ describe('demo checkout', () => {
     await Promise.all([first, duplicate]);
 
     expect(component.processing()).toBe(false);
-    expect(sales.sales().length).toBe(1);
-    expect(sales.sales()[0].payment).toEqual({ method: 'test-visa', last4: '4242', status: 'demo-paid' });
-    expect(JSON.stringify(sales.sales())).not.toContain('"cvv"');
-    expect(JSON.stringify(sales.sales())).not.toContain('"cardNumber"');
+    expect(attempts).toEqual(['test-visa']);
     expect(cart.items()).toEqual([]);
     expect(visited.length).toBe(1);
     expect(visited[0]).toEqual(['/shop/order', 1]);

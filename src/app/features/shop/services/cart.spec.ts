@@ -1,7 +1,10 @@
+import { provideShopTestCatalog } from './shop-test-catalog';
 
 import { TestBed } from '@angular/core/testing';
 import { Cart } from './cart';
 import { ProductService } from './product';
+import { WritableSignal } from '@angular/core';
+import { Product } from '../../../models/product.model';
 
 describe('Cart', () => {
   let service: Cart;
@@ -10,7 +13,7 @@ describe('Cart', () => {
     // Karma runs suites in one real browser: isolate persisted demo cart state.
     localStorage.removeItem('fitmarket.shop.cart.v1');
     localStorage.removeItem('fitmarket.shop.products.v1');
-    TestBed.configureTestingModule({});
+    TestBed.configureTestingModule({ providers: [provideShopTestCatalog()] });
     service = TestBed.inject(Cart);
   });
 
@@ -97,10 +100,7 @@ it('should clear the cart', () => {
 it('should calculate product discounts', () => {
   const products = TestBed.inject(ProductService);
 
-  products.updateProduct({
-    ...products.getProductById(1)!,
-    discountPercent: 10
-  });
+  (products.products as WritableSignal<Product[]>).update(rows => rows.map(row => row.id === 1 ? { ...row, discountPercent: 10 } : row));
 
   service.addItem(1, 2);
 
@@ -114,10 +114,7 @@ it('should react to admin discount changes', () => {
 
   service.addItem(1, 2);
 
-  products.updateProduct({
-    ...products.getProductById(1)!,
-    discountPercent: 20
-  });
+  (products.products as WritableSignal<Product[]>).update(rows => rows.map(row => row.id === 1 ? { ...row, discountPercent: 20 } : row));
 
   expect(service.total()).toBe(4000);
 });

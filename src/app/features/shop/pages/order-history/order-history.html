@@ -1,3 +1,9 @@
+@if (sales.history.isLoading()) {
+  <p role="status">Loading orders?</p>
+} @else if (sales.history.error()) {
+  <p role="alert">Could not load orders.</p>
+  <button type="button" (click)="sales.history.reload()">Retry</button>
+} @else {
 <section class="orders-page">
   <header class="orders-hero">
     <div>
@@ -41,3 +47,5 @@
   }
   <p class="orders-note">Demo orders are stored in this browser. Older orders without an account ID cannot be assigned automatically.</p>
 </section>
+
+}
