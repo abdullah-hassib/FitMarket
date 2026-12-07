@@ -46,7 +46,7 @@
   <p class="heading">FitMarket · Implementation and security · 2 / 3</p>
   <h1>Backend and storage</h1>
   <h2>REST and persistence</h2>
-  <p>Profile CRUD and payroll reporting run through Laravel API controllers. Membership plans and subscriptions, invoices, payments and refunds, catalog inventory and orders, and finance entries have separate Eloquent records. Eight migrations establish the shared schema, beginning with the canonical users table.</p>
+  <p>Profile CRUD and payroll reporting run through Laravel API controllers. Membership plans and subscriptions, invoices, payments and refunds, catalog inventory and orders, and finance entries have separate Eloquent records. Nine migrations establish the shared schema (including the non-destructive membership-tier naming update), beginning with the canonical users table.</p>
   <h2>Authentication and authorization</h2>
   <p>Public signup creates a trainee. Laravel hashes passwords, throttles login, rotates the session on login, and invalidates it at logout. Angular restores state through <code>GET /api/session</code>. Sanctum uses an HttpOnly session cookie and a separate XSRF token for writes. Laravel checks staff roles and resource ownership on every protected API request.</p>
   <h2>Transactions and accounting</h2>
