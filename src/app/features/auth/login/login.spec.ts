@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Login } from './login';
-import { provideRouter, Router } from '@angular/router';
+import { provideRouter, Router, UrlTree } from '@angular/router';
 
 describe('Login', () => {
   let component: Login;
@@ -27,7 +27,7 @@ describe('Login', () => {
     const visited: string[] = [];
     try {
       auth.login = async () => null;
-      router.navigateByUrl = async (url: string) => { visited.push(url); return true; };
+      router.navigateByUrl = async (url: string | UrlTree) => { visited.push(url.toString()); return true; };
       await component.onSubmit();
       expect(visited).toEqual(['/']);
       auth.login = async () => 'Invalid username or password.';
