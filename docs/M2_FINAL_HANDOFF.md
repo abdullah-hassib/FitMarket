@@ -1,6 +1,6 @@
 # FitMarket Milestone 2 release handoff
 
-**Submission verdict: GitHub implementation merged; course submission still blocked pending evidence and delivery.** PR #19 was merged into `main` on 2026-12-06 at merge commit `611dec49e059`. Both GitHub Actions workflows passed at its reviewed source head `1664dee7b9c1`. The live LogRocket dashboard, four university email addresses, two-minute recording and final Drive submission link remain pending. The registered team is **W7OOSH ANGULAR**; names and IDs are included in `docs/M2_REPORT.html`.
+**Submission verdict: GitHub implementation merged; course submission still blocked pending evidence and delivery.** PR #19 was merged into `main` on 2026-12-06 at merge commit `611dec49e059`. Both GitHub Actions workflows passed at its reviewed source head `1664dee7b9c1`. Omar supplied a live LogRocket dashboard screenshot and measured metric counts on 7 December 2026; see [recorded evidence](OMAR_LOGROCKET_RESULTS_2026-12-07.md). The four university email addresses, Omar's conflicting official-name rendering, two-minute recording and final Drive submission link remain pending. The registered team is **W7OOSH ANGULAR**; names and IDs are included in `docs/M2_REPORT.html`.
 
 ## 1. What was already complete
 
@@ -26,8 +26,8 @@ From the repository root, run `php backend/artisan fitmarket:demo-admin` in inte
 | PASS | Shared application, authentication, profile CRUD, module APIs, MySQL migrations, role and ownership controls, compact-display preference storage, simulated payments and finance reconciliation |
 | PASS | Frontend production build and test runners, disposable SQLite/MariaDB backend suites, MariaDB locking tests, real Chrome smoke |
 | PASS | Local samples for all three finance metrics, three-page PDF and genuine browser screenshots |
-| BLOCKED | Authorized LogRocket ingestion, dashboard screenshots and live case study |
-| BLOCKED | Official team identity fields, final PDF export with live evidence, two-minute video, and accessible Drive bundle recorded in the course sheet |
+| PROVIDED | Omar supplied screenshot-backed LogRocket observations and CSV: route p95 267.2 ms (n=2); finance-save p95 1258.8 ms (n=1); API errors 0/10. Replay privacy validation and account access were not independently verified |
+| BLOCKED | Confirm GIU emails and Omar's official full name; collect two-minute video and accessible Drive bundle recorded in the course sheet. A three-page PDF with supplied live chart evidence has been prepared separately for inclusion in the submission |
 | NOT REQUIRED | Salesperson attribution for self-service orders, posting payroll previews as paid expenses, automatic membership refunds, admin account CRUD and subscription email |
 
 See the [source-based requirements audit](M2_REQUIREMENTS.md).
@@ -55,7 +55,7 @@ To rerun the races, create a disposable schema, set `APP_ENV=testing`, then set 
 
 The [local metric samples](release-evidence/local-finance-metrics.json) came from the production Angular browser walkthrough. One Budgets navigation measured 381.2 ms. One manual expense save plus report refresh measured 1422.3 ms. Six visible API samples had zero failures. This is a small, repeatable controlled observation. It provides neither a population percentile nor an improvement estimate.
 
-External recording remains disabled in `public/telemetry-config.json`. Omar needs authorized access to the FitMarket LogRocket project.
+External recording remains disabled in committed `public/telemetry-config.json`. Omar's 7 December evidence bundle contains screenshots and measurements from a live LogRocket dashboard for the FitMarket project. It reports n=2 route p95 267.2 ms, n=1 finance-save p95 1258.8 ms and n=10 requests with 0% observed failures. The PDF with these results was generated for the team submission; playback privacy masking and project account access remain to be confirmed.
 
 1. Use an isolated demo deployment with fictional accounts. Enable capture only there. Verify a replay masks text, images and inputs and that network headers and bodies and console capture remain disabled.
 2. Warm up the SDK. Create charts for `fm_route_load` p95 value by route group, `fm_api_request` error rate as 100 × mean value, and successful `fm_finance_save` p95 value with a separate failure count.
@@ -113,7 +113,7 @@ PR #19 is **merged into `main`** at `611dec49e059`, following passing build/test
 
 ## 12. Known limitations
 
-No live LogRocket access was available during release preparation. Payroll previews and reports do not finalize disbursement. Self-service orders provide no employee commission attribution. Account CRUD is deferred. Membership refunds are separate eligible manual simulations under the existing team policy.
+No live LogRocket access was available during the initial release preparation; Omar subsequently supplied dashboard screenshots and counts dated 7 December 2026. Payroll previews and reports do not finalize disbursement. Self-service orders provide no employee commission attribution. Account CRUD is deferred. Membership refunds are separate eligible manual simulations under the existing team policy.
 
 ## 13. Team ownership and decisions
 
@@ -125,3 +125,9 @@ No live LogRocket access was available during release preparation. Payroll previ
 | Omar | Finance, budgets and performance |
 
 Future commission attribution, finalized payroll posting and changes to the manual refund policy require a team decision if adopted.
+
+## 14. Supplied Omar LogRocket evidence (7 December 2026)
+
+See [Omar's source-based results and limitations](OMAR_LOGROCKET_RESULTS_2026-12-07.md). The team-supplied PDF and ZIP demonstrate three dashboard charts, the relevant small event counts, and a persisted fictional finance expense. Updated 3-page submission PDF has been generated outside GitHub with the actual dashboard image; this repository's HTML report contains the verified numeric results and dashboard URLs. Ensure the final Drive bundle includes that PDF and supporting evidence. Only one matching session was observed, which does not establish representative percentile performance.
+
+**Identity discrepancy to resolve:** Omar's supplied report header says **Omar Taha**. The team's earlier registered-name reference lists **Omar Abdelhady**. Confirm the correct official GIU name before submitting; no silent substitution was made.
