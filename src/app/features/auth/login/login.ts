@@ -1,6 +1,7 @@
 
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { Auth } from '../../../core/auth/auth';
 
 @Component({
@@ -11,6 +12,7 @@ import { Auth } from '../../../core/auth/auth';
 })
 export class Login {
   readonly auth = inject(Auth);
+  private readonly router = inject(Router);
 
   username = '';
   password = '';
@@ -22,5 +24,6 @@ export class Login {
     const error = await this.auth.login(this.username, this.password);
     this.password = '';
     this.errorMessage.set(error ?? '');
+    if (!error) await this.router.navigateByUrl('/');
   }
 }

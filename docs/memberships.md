@@ -6,9 +6,9 @@ unique slugs. A subsequent migrate leaves those rows in place.
 
 | Plan | Price | Duration | Benefits |
 | --- | ---: | ---: | --- |
-| Basic | 500 EGP | 1 month | Gym access, basic equipment |
-| Standard | 1,200 EGP | 3 months | Gym access, group classes, fitness assessment |
-| Premium | 4,000 EGP | 12 months | Full gym access, group classes, personal training sessions, fitness assessment |
+| Standard | 500 EGP | 1 month | Gym access, basic equipment |
+| Premium | 1,200 EGP | 3 months | Gym access, group classes, fitness assessment |
+| Deluxe | 4,000 EGP | 12 months | Full gym access, group classes, personal training sessions, fitness assessment |
 
 ## API
 
@@ -89,3 +89,5 @@ The MySQL concurrency test is opt-in. Use a new disposable schema named
 run `php artisan migrate`, and set `RUN_MYSQL_MEMBERSHIP_CONCURRENCY=1`.
 Run `composer test -- --filter MembershipConcurrencyTest` to exercise two
 independent connections and re-read the winning subscription through the API.
+
+Plan API IDs remain `basic`, `standard`, and `premium` for compatibility with existing subscriptions and invoices. The user-facing names are `Standard`, `Premium`, and `Deluxe`, respectively. The renaming migration updates existing databases without deleting or replacing memberships.

@@ -37,7 +37,7 @@ export class MembershipsPage {
     if (!this.canSubscribe()) return;
     await this.submit(
       () => this.memberships.request(planId),
-      'Membership requested. Visit Student Fees to issue and pay your invoice.',
+      'Membership requested. Visit My Fees to issue and pay your invoice.',
     );
   }
 
