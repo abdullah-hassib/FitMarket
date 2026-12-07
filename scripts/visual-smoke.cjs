@@ -57,7 +57,7 @@ async function login(page, role, username = 'finance-' + role) {
   await page.type('#username', username);
   await page.type('#password', password);
   await page.click('form button[type=submit]');
-  await page.waitForFunction(expected => document.querySelector('.login-success')?.textContent.includes(expected), {}, role);
+  await page.waitForFunction(() => location.pathname === '/' && document.querySelector('.profile-avatar'));
 }
 
 async function capture(page, name, width) {
@@ -87,7 +87,7 @@ async function capture(page, name, width) {
     await trainee.waitForFunction(() => document.body.textContent.includes('Account created successfully'));
     await login(trainee, 'trainee', account);
     await trainee.reload();
-    await trainee.waitForSelector('.login-success');
+    await trainee.waitForSelector('.profile-avatar');
     const session = await api(trainee, 'GET', '/api/session');
     assert.equal(session.body.user.username, account);
     const profile = await api(trainee, 'POST', '/api/profiles', { name: 'Release Demo Trainee', email: account + '@example.test' });
