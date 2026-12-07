@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Mail\MembershipConfirmed;
 use App\Models\MembershipSubscription;
 use App\Models\User;
 use App\Services\FinanceEvents;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Tests\TestCase;
@@ -50,6 +52,32 @@ class MembershipBillingTest extends TestCase
         $this->assertDatabaseCount('membership_payments', 1);
         $this->assertDatabaseCount('budget_entries', 1);
         $this->assertDatabaseHas('budget_entries', ['source' => 'membership', 'source_id' => $invoice, 'type' => 'income', 'amount_cents' => 50000]);
+    }
+
+    public function test_approved_payment_sends_one_confirmation_with_the_current_plan_name(): void
+    {
+        Mail::fake();
+        $owner = $this->signIn();
+        $subscription = $this->requestMembership();
+        $invoice = $this->issue($subscription);
+
+        $this->postJson("/api/invoices/$invoice/pay", ['method' => 'test-decline'])->assertUnprocessable();
+        Mail::assertNothingSent();
+
+        $paymentId = $this->pay($invoice);
+        Mail::assertSent(MembershipConfirmed::class, function (MembershipConfirmed $mail) use ($owner) {
+            return $mail->hasTo($owner->email)
+                && $mail->memberName === $owner->name
+                && $mail->planName === 'Standard'
+                && $mail->durationMonths === 1
+                && $mail->amountCents === 50000;
+        });
+        Mail::assertSentCount(1);
+
+        // An idempotent retry must not send another confirmation.
+        $this->postJson("/api/invoices/$invoice/pay", ['method' => 'test-mastercard'])
+            ->assertOk()->assertJsonPath('data.id', $paymentId);
+        Mail::assertSentCount(1);
     }
 
     public function test_withdrawal_voids_unpaid_invoice_and_rejects_payment_or_refund(): void

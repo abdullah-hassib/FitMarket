@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Mail\MembershipConfirmed;
 use App\Models\MembershipInvoice;
+use App\Models\MembershipPlan;
 use App\Models\MembershipPayment;
 use App\Models\MembershipRefund;
 use App\Services\MembershipBilling;
@@ -12,6 +14,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 class MembershipBillingController extends Controller
 {
@@ -45,6 +50,29 @@ class MembershipBillingController extends Controller
         $this->onlyFields($request, ['method']);
         $data = $request->validate(['method' => ['required', 'string', Rule::in(MembershipBilling::METHODS)]]);
         $payment = $this->billing->pay($request->user()->id, $id, $data['method']);
+
+        // Only a newly committed, successful payment triggers confirmation.
+        // This runs after the finance + membership transaction has completed.
+        if ($payment->wasRecentlyCreated) {
+            try {
+                $subscription = $payment->invoice->subscription;
+                $plan = MembershipPlan::findOrFail($subscription->plan_id);
+
+                Mail::to($request->user()->email)->send(new MembershipConfirmed(
+                    $request->user()->name,
+                    $plan->name,
+                    $subscription->duration_months,
+                    $payment->amount_cents,
+                ));
+            } catch (Throwable $exception) {
+                // An email transport issue must never undo or obscure a paid invoice.
+                // Do not log a recipient email, message body, or transport credentials.
+                Log::warning('Membership confirmation email could not be sent.', [
+                    'invoice_id' => $id,
+                    'exception_type' => get_class($exception),
+                ]);
+            }
+        }
 
         return $this->respond($this->payment($payment), $payment->wasRecentlyCreated ? 201 : 200);
     }
