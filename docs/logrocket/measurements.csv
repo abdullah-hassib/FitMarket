@@ -1,0 +1,4 @@
+window_start,window_end,event,events,aggregation,result,unit,dashboard
+2026-11-30,2026-12-07,fm_route_load,2,p95,267.2,ms,https://app.logrocket.com/5u9pk9/fitmarket/metrics/314611
+2026-11-30,2026-12-07,fm_finance_save,1,p95,1258.8,ms,https://app.logrocket.com/5u9pk9/fitmarket/metrics/314612
+2026-11-30,2026-12-07,fm_api_request,10,mean_times_100,0,percent,https://app.logrocket.com/5u9pk9/fitmarket/metrics/314613

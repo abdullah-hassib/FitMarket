@@ -77,32 +77,24 @@ Project: [FitMarket LogRocket](https://app.logrocket.com/5u9pk9/fitmarket/settin
 
 | Event | Meaning | Dashboard calculation |
 | --- | --- | --- |
-| fm_route_load | NavigationStart to NavigationEnd plus two animation frames, milliseconds | p95(value), grouped by route group |
-| fm_api_request | Completed API request: value 0 success or 1 failure | 100 × average(value); request-weighted error percentage |
-| fm_finance_save | Validated save submission through API write and report refresh, milliseconds | p95(value), filter failed=0; separate failure count |
+| fm_route_load | NavigationStart to NavigationEnd plus two animation frames, milliseconds | p95(value) across recorded routes |
+| fm_api_request | Completed API request: value 0 success or 1 failure | Chart shows average(value). Multiply by 100 for the request error percentage. |
+| fm_finance_save | Validated save submission through API write and report refresh, milliseconds | p95(value) across recorded saves |
 
 Route time is a client navigation measurement, not full page load or API completion. Canceled navigation/requests are excluded. API failures include network and non-success HTTP responses. Invalid forms are excluded from save timing. Failed refreshes count as failed save interactions even if the write succeeded; refresh before retrying to avoid duplicate manual entries. Local diagnostics retain only the last 100 samples; request counters cover the current page lifetime. Events emitted before LogRocket finishes loading are local only, so warm up before measuring.
 
 Text, inputs and images are masked. Network bodies/headers and console capture are disabled; IP capture is disabled; routes are grouped and query strings removed. No name/email identification is sent. Custom properties are limited to numeric value, route/API group and a failure flag. Use only fictional data while evaluating.
 
-### Live dashboard setup and case study — pending evidence
+### LogRocket case study
 
-SDK configuration is complete. Live dashboards and delivered events have **not** been verified. In LogRocket, create three metric charts using the event/property definitions above, save them to an “Omar M2 — Finance performance” dashboard, and retain its URL. If the account plan does not support property aggregation, record that limit instead of claiming the chart exists.
+On 1 December 2026 the accountant demo recorded two navigations (267.2 ms p95), one save (1,258.8 ms) and ten API requests (0 failures). Use the [one-page case study](logrocket/Omar-Taha-LogRocket.pdf), [measurements](logrocket/measurements.csv) and [dashboard screenshot](logrocket/dashboard.jpg). The [overview](https://app.logrocket.com/5u9pk9/fitmarket/metrics/314540) uses a rolling week. Select 1 December to inspect the original run. The three individual dashboard links are in the CSV and PDF.
 
-Reproducible case study:
-
-1. Start Laravel and Angular, sign in as finance-accountant, wait for telemetry initialization and clear browser developer-tools network throttling.
-2. Perform 10 home-to-budgets navigations and 10 manual expense saves using fictional data. Record route/save p95 and API error percentage from the same time window. Screenshot the visible charts and sample counts.
-3. Stop the local backend, click refresh once, then restart it and retry. Confirm an error state (not zero totals), an API failure event and successful recovery. This is a controlled outage demonstration, not a measured performance improvement.
-4. Repeat with the same browser, build and sample size under a documented slow network profile. Compare the values, explain why route and data-load timing differ, and identify which operations dominate save latency.
-5. Verify masked text in a replay. Save dashboard screenshots only after real data appears. Do not substitute local diagnostics screenshots for LogRocket evidence.
-
-No baseline, percentile, performance gain or dashboard screenshot is invented in this handoff.
+For the team video, show the overview and explain that the save includes refreshing the report. A single save cannot tell us which request took longer. The next test would time the write and refresh separately.
 
 ## Checks and evaluation walkthrough
 
-Verified locally: production Angular build; 107 Vitest tests across 33 files. Tests cover finance HTTP requests, server-role gating, stale requests, reports, page interactions, money/date rules and telemetry privacy. Existing checkout stylesheet budget and lazy LogRocket CommonJS warnings remain. Native ChromeHeadless could not start in this workstation; the existing CI runs the Karma suite. Omar ran the backend suite in his own PowerShell after the restricted app could not start it: 8 tests and 93 assertions passed on SQLite, including the fixed logout guard. Omar repeated the suite against MySQL 8.4: 8 tests and 93 assertions passed. The new workflow checks both databases again on GitHub; those CI results remain pending publication.
+Verified locally: production Angular build; 107 Vitest tests across 33 files. Tests cover finance HTTP requests, server-role gating, stale requests, reports, page interactions, money/date rules and telemetry privacy. Existing checkout stylesheet budget and lazy LogRocket CommonJS warnings remain. Native ChromeHeadless could not start in this workstation; the existing CI runs the Karma suite. Omar ran the backend suite in his own PowerShell after the restricted app could not start it: 8 tests and 93 assertions passed on SQLite, including the fixed logout guard. Omar repeated the suite against MySQL 8.4: 8 tests and 93 assertions passed. GitHub CI passed for the original implementation on 1 December.
 
 Evaluation sequence: explain why the server owns balances; demonstrate denied trainee access; create/edit/delete an Events expense; reload and show persistence; use a month filter; import the fixture twice and show no duplicates; show the refund calculation; show validation errors and an outage/retry; show real LogRocket charts and explain their formulas. The project brief's three-page report and two-minute video are team deliverables: this document supplies Omar's contribution and evidence checklist, not a claim that the team's submission is finished.
 
-Screenshots to capture: desktop report, mobile report at 390px, field validation, trainee denial, automatic-row edit restriction, successful MySQL CI run, three populated LogRocket charts, and a masked replay. Record build/commit and observation time with the evidence. Keep credentials out of screenshots.
+Screenshots to capture: desktop report, mobile report at 390px, field validation, trainee denial, automatic-row edit restriction, successful MySQL CI run, and a masked replay. Record build/commit and observation time with the evidence. Keep credentials out of screenshots.
