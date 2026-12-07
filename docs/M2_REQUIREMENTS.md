@@ -15,6 +15,6 @@ Source: GIU ICS 511 Web Programming, Winter 2026, *Course Project – Milestone 
 | Runnable source and two-minute demo | Team | Repo, [demo plan](M2_DEMO.md) | Build and browser smoke | Partially implemented. Record and export the demo |
 | Accessible Drive bundle linked in the project registration sheet | Team submitter | Course delivery instructions | Anonymous-access verification by submitter | Blocked pending final artifacts and submission |
 | Server-side session feature and justification | Hassib / session | Laravel session guard and storage notes | Login, refresh, logout tests | Optional bonus implemented for login session |
-| Subscription email confirmation | Team | — | — | Optional and omitted |
+| Subscription email confirmation | Hassib / billing | `MembershipConfirmed` mailable, post-payment notification in `MembershipBillingController` and default log mailer | `MembershipBillingTest` verifies successful, declined and replay payments | Optional bonus implemented; local log transport, SMTP opt-in |
 
 The brief does not explicitly mandate salesperson-attributed commissions, posting a payroll draft as a finance expense, automatic refunds, or administrator account listing/role editing/deletion. Profile CRUD is a separate, verified requirement. The existing admin account placeholder remains guarded and describes the unavailable operations. No undisclosed commission attribution or automatic expense posting was added. The documented opt-in manual full demo refund is a project policy for team confirmation, not a course requirement.

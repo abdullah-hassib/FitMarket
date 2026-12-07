@@ -91,3 +91,9 @@ Run `composer test -- --filter MembershipConcurrencyTest` to exercise two
 independent connections and re-read the winning subscription through the API.
 
 Plan API IDs remain `basic`, `standard`, and `premium` for compatibility with existing subscriptions and invoices. The user-facing names are `Standard`, `Premium`, and `Deluxe`, respectively. The renaming migration updates existing databases without deleting or replacing memberships.
+
+## Optional bonus — subscription confirmation email
+
+After a newly approved simulated invoice payment commits its membership activation and Training income, Laravel sends one membership confirmation containing the current plan display name, duration, fictional amount, and a reminder that no real money was charged. Declined payments send no mail, and idempotent repeated payments do not send duplicate confirmations. The email operation runs after the billing transaction; a mail delivery error is logged without reversing the committed membership or payment.
+
+For local demos, the default `MAIL_MAILER=log` writes the confirmation to `backend/storage/logs/laravel.log` instead of emailing a real inbox. Use a fictional trainee email; don't accidentally send real user data. Optional real SMTP delivery needs an explicitly configured authorized mail server (`MAIL_MAILER=smtp`, host, port, credentials and sender). Never commit mail credentials. Unit tests use Laravel `Mail::fake()` to verify correct content and no duplicate messages.
