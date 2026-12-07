@@ -1,0 +1,45 @@
+name: Finance backend (MySQL)
+on:
+  push:
+    branches: [feature/m2-finance-performance]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  finance:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: test-only-password
+          MYSQL_DATABASE: fitmarket_test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -ptest-only-password"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, pdo_sqlite, mbstring
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+        working-directory: backend
+      - run: php prepare.php
+        working-directory: backend
+      - name: Test finance against MySQL
+        run: vendor/bin/phpunit
+        working-directory: backend
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: fitmarket_test
+          DB_USERNAME: root
+          DB_PASSWORD: test-only-password
+      - name: Test portable SQLite configuration
+        run: vendor/bin/phpunit
+        working-directory: backend

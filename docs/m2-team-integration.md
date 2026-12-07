@@ -32,8 +32,8 @@ flow to Shop once per paid order. Fully discounted orders produce no income.
 The three telemetry events are `fm_route_load`, `fm_api_request`, and
 `fm_finance_save`. Local measurement and diagnostics are available with
 external capture disabled by default. An approved demo environment can
-set `enabled` in `public/telemetry-config.json`. Dashboard ingestion and
-case-study evidence still need verification in the LogRocket project.
+set `enabled` in `public/telemetry-config.json`. The [7 December case study](OMAR_M2_PERFORMANCE_EVIDENCE.md)
+includes live dashboard measurements and replay evidence.
 To exercise the local diagnostics, open the finance page, navigate away and
 back, and save a manual expense in a disposable demo database. The diagnostics
 panel reports route loads, API results, and finance-save latency. To verify

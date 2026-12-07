@@ -1,6 +1,6 @@
 # FitMarket Milestone 2 release handoff
 
-**Submission verdict: GitHub implementation merged; course submission still blocked pending evidence and delivery.** PR #19 was merged into `main` on 2026-12-06 at merge commit `611dec49e059`. Both GitHub Actions workflows passed at its reviewed source head `1664dee7b9c1`. The live LogRocket dashboard, four university email addresses, two-minute recording and final Drive submission link remain pending. The registered team is **W7OOSH ANGULAR**; names and IDs are included in `docs/M2_REPORT.html`.
+**Submission verdict: GitHub implementation merged; course submission still blocked pending evidence and delivery.** PR #19 was merged into `main` on 2026-12-06 at merge commit `611dec49e059`. Both GitHub Actions workflows passed at its reviewed source head `1664dee7b9c1`. University email addresses, two-minute recording and final Drive submission link remain pending. The registered team is **W7OOSH ANGULAR**; names and IDs are included in `docs/M2_REPORT.html`.
 
 ## 1. What was already complete
 
@@ -26,8 +26,8 @@ From the repository root, run `php backend/artisan fitmarket:demo-admin` in inte
 | PASS | Shared application, authentication, profile CRUD, module APIs, MySQL migrations, role and ownership controls, compact-display preference storage, simulated payments and finance reconciliation |
 | PASS | Frontend production build and test runners, disposable SQLite/MariaDB backend suites, MariaDB locking tests, real Chrome smoke |
 | PASS | Local samples for all three finance metrics, three-page PDF and genuine browser screenshots |
-| BLOCKED | Authorized LogRocket ingestion, dashboard screenshots and live case study |
-| BLOCKED | Official team identity fields, final PDF export with live evidence, two-minute video, and accessible Drive bundle recorded in the course sheet |
+| VERIFIED | [Live LogRocket case study, 7 December](OMAR_M2_PERFORMANCE_EVIDENCE.md) |
+| BLOCKED | University emails and final re-export, two-minute video, and accessible Drive bundle recorded in the course sheet |
 | NOT REQUIRED | Salesperson attribution for self-service orders, posting payroll previews as paid expenses, automatic membership refunds, admin account CRUD and subscription email |
 
 See the [source-based requirements audit](M2_REQUIREMENTS.md).
@@ -55,18 +55,11 @@ To rerun the races, create a disposable schema, set `APP_ENV=testing`, then set 
 
 The [local metric samples](release-evidence/local-finance-metrics.json) came from the production Angular browser walkthrough. One Budgets navigation measured 381.2 ms. One manual expense save plus report refresh measured 1422.3 ms. Six visible API samples had zero failures. This is a small, repeatable controlled observation. It provides neither a population percentile nor an improvement estimate.
 
-External recording remains disabled in `public/telemetry-config.json`. Omar needs authorized access to the FitMarket LogRocket project.
-
-1. Use an isolated demo deployment with fictional accounts. Enable capture only there. Verify a replay masks text, images and inputs and that network headers and bodies and console capture remain disabled.
-2. Warm up the SDK. Create charts for `fm_route_load` p95 value by route group, `fm_api_request` error rate as 100 × mean value, and successful `fm_finance_save` p95 value with a separate failure count.
-3. Repeat 10 navigations and 10 manual expense saves. Record build, time window, sample counts and measured values. Trigger one controlled backend outage and verify that the UI and request metrics show a failure, then recover.
-4. Capture genuine populated dashboard charts, add the dashboard link and evidence to the report, and turn external capture off in the demo environment when done.
-
-See [Omar's metric definitions and case-study procedure](OMAR_M2_HANDOFF.md#performance-monitoring).
+The [7 December LogRocket run](OMAR_M2_PERFORMANCE_EVIDENCE.md) is included on page 3. External recording is off in the repository and has been turned off in the demo.
 
 ## 6. Three-page report
 
-[Open the verified three-page PDF](../output/pdf/FitMarket-M2-Report.pdf) or the [editable source](M2_REPORT.html). The PDF uses genuine release screenshots and identifies missing submission details. Team name **W7OOSH ANGULAR**, all four full names and GIU IDs are populated from the Milestone 1 report. Supply each member's GIU email. Add the live LogRocket findings, then print to PDF in Chrome using A4 with browser headers and footers off. Confirm the resulting export still has three pages.
+[Open the verified three-page PDF](../output/pdf/FitMarket-M2-Report.pdf) or the [editable source](M2_REPORT.html). The PDF uses genuine release screenshots and identifies missing submission details. Team name **W7OOSH ANGULAR**, all four full names and GIU IDs are populated from the Milestone 1 report. Supply each member's GIU email. After updating the team details, print to PDF in Chrome using A4 with browser headers and footers off. Confirm the resulting export still has three pages.
 
 ## 7. Demo
 
@@ -103,7 +96,7 @@ Open http://localhost:4200. Use `localhost:4200` in `SANCTUM_STATEFUL_DOMAINS` a
 
 ## 10. GitHub merge outcome
 
-PR #19 is **merged into `main`** at `611dec49e059`, following passing build/test and browser CI checks on `1664dee7b9c1`. No formal PR review was recorded; the user requested GitHub finalization. The merged source remains distinct from the still-incomplete course delivery (live LogRocket screenshots, team emails, PDF finalization, video, Drive sharing and GIU registration-sheet submission).
+PR #19 is **merged into `main`** at `611dec49e059`, following passing build/test and browser CI checks on `1664dee7b9c1`. No formal PR review was recorded; the user requested GitHub finalization. The merged source remains distinct from the still-incomplete course delivery (team emails, PDF finalization, video, Drive sharing and GIU registration-sheet submission).
 
 ## 11. Course submission
 
@@ -113,7 +106,7 @@ PR #19 is **merged into `main`** at `611dec49e059`, following passing build/test
 
 ## 12. Known limitations
 
-No live LogRocket access was available during release preparation. Payroll previews and reports do not finalize disbursement. Self-service orders provide no employee commission attribution. Account CRUD is deferred. Membership refunds are separate eligible manual simulations under the existing team policy.
+Live LogRocket verification followed on 7 December. Payroll previews and reports do not finalize disbursement. Self-service orders provide no employee commission attribution. Account CRUD is deferred. Membership refunds are separate eligible manual simulations under the existing team policy.
 
 ## 13. Team ownership and decisions
 
