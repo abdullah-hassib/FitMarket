@@ -11,9 +11,7 @@
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  display: grid;
-  grid-template-columns: 1.3fr .8fr;
-  gap: 54px;
+  display: flex;
   align-items: center;
   min-height: 535px;
   padding: clamp(32px, 5vw, 72px);
@@ -30,6 +28,8 @@
     ),
     url('/images/fitmarket-gym-hero.webp') center / cover no-repeat;
 }
+
+.hero > div { position: relative; z-index: 1; max-width: 800px; }
 
 .hero::before {
   content: "";
@@ -119,36 +119,6 @@ h1 span { color: var(--accent); }
   transform: translateY(-2px);
 }
 
-.hero-card {
-  transform: rotate(2deg);
-  padding: clamp(25px, 4vw, 44px);
-  border-radius: 22px;
-  border: 1px solid rgba(240, 68, 85, .35);
-  background: linear-gradient(155deg, #391d2b, #231a22 57%, #17171e);
-  box-shadow: 15px 15px 0 rgba(240, 68, 85, .10), var(--shadow);
-}
-
-.hero-card p {
-  color: #ffc4ca;
-  font-size: .75rem;
-  font-weight: 800;
-  letter-spacing: .2em;
-}
-
-.hero-card strong {
-  display: block;
-  margin: 28px 0 40px;
-  font-size: clamp(36px, 4vw, 56px);
-  line-height: 1.13;
-  letter-spacing: -.05em;
-}
-
-.hero-card a {
-  color: var(--accent-light);
-  text-decoration: none;
-  font-weight: 850;
-}
-
 .section-heading { margin: 68px 0 25px; }
 
 .section-heading h2 {
@@ -221,11 +191,9 @@ h1 span { color: var(--accent); }
 
 @media (max-width: 900px) {
   .hero {
-    grid-template-columns: 1fr;
-    gap: 35px;
+    justify-content: flex-start;
   }
 
-  .hero-card { transform: none; }
   .cards { grid-template-columns: 1fr; }
   .cards article { min-height: auto; }
 }
