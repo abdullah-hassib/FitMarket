@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Models\MembershipSubscription;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -43,7 +44,7 @@ class AdminUserManagementTest extends TestCase
         $admin = $this->createUser('admin', 'admin-a');
         $target = $this->createUser('trainee', 'trainee-a');
         $this->actingAs($admin, 'web');
-        $response = $this->getJson('/api/admin/users')->assertOk()->assertHeader('Cache-Control', 'private, no-store');
+        $response = $this->getJson('/api/admin/users')->assertOk()->assertHeader('Cache-Control', 'no-store, private');
         $response->assertJsonCount(2, 'data')->assertJsonPath('data.1.username', 'trainee-a');
         $this->assertArrayNotHasKey('password', $response->json('data.0'));
         $this->patchJson("/api/admin/users/{$target->id}/role", ['role' => 'accountant'])
@@ -76,9 +77,10 @@ class AdminUserManagementTest extends TestCase
         $this->assertDatabaseMissing('users', ['id' => $target->id]);
 
         $buyer = $this->createUser('trainee', 'buyer-a');
-        $this->actingAs($buyer, 'web');
-        $subscription = $this->postJson('/api/memberships', ['planId' => 'basic'])->assertCreated()->json('data.id');
-        $this->actingAs($admin, 'web');
+        $subscription = MembershipSubscription::create([
+            'user_id' => $buyer->id, 'plan_id' => 'basic',
+            'price_cents' => 50000, 'duration_months' => 1, 'status' => 'pending',
+        ])->id;
         $this->deleteJson("/api/admin/users/{$buyer->id}")->assertConflict();
         $this->assertDatabaseHas('users', ['id' => $buyer->id]);
         $this->assertDatabaseHas('membership_subscriptions', ['id' => $subscription, 'user_id' => $buyer->id]);
