@@ -58,3 +58,11 @@ select:disabled {
 .user-management .delete-btn { background:var(--accent);border-radius:10px;font-weight:800; }
 .user-management .delete-btn:hover:not(:disabled) { background:var(--accent-light);color:#17171a; }
 .user-management .note { color:var(--text-muted); }
+
+.user-management .toolbar { display:flex; gap:16px; align-items:center; justify-content:space-between; margin:22px 0; }
+.user-management .toolbar button { padding:9px 14px; background:var(--surface-alt); color:var(--text); border:1px solid var(--line-bright); border-radius:9px; cursor:pointer; }
+.user-management .feedback { padding:12px; border-radius:10px; background:var(--surface-alt); border:1px solid var(--line); }
+.user-management .error { color:var(--accent-light); }
+.user-management small { color:var(--text-muted); }
+.user-management td { overflow-wrap:anywhere; }
+@media(max-width:600px) { .user-management { margin:12px auto; padding:16px; } }

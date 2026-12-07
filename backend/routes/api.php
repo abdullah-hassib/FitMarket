@@ -4,6 +4,7 @@ use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\Api\MembershipController;
 use App\Http\Controllers\Api\MembershipBillingController;
 use App\Http\Controllers\Api\ShopController;
+use App\Http\Controllers\Api\AdminUserController;
 
 Route::get('shop/products', [ShopController::class, 'products']);
 Route::middleware('auth:sanctum')->prefix('shop')->group(function (): void {
@@ -46,3 +47,10 @@ Route::middleware(['auth:sanctum', App\Http\Middleware\FinanceAccess::class])
   });
 
 require __DIR__ . '/profiles-payroll.php';
+
+ // Administrative account management. Controller checks administrator role too.
+Route::middleware('auth:sanctum')->prefix('admin/users')->group(function (): void {
+  Route::get('/', [AdminUserController::class, 'index']);
+  Route::patch('/{user}/role', [AdminUserController::class, 'updateRole'])->whereNumber('user');
+  Route::delete('/{user}', [AdminUserController::class, 'destroy'])->whereNumber('user');
+});
