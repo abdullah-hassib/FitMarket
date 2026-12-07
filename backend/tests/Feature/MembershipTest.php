@@ -18,11 +18,11 @@ class MembershipTest extends TestCase
     public function test_catalog_has_all_original_plans_and_benefits(): void
     {
         $this->getJson('/api/membership-plans')->assertOk()->assertExactJson(['data' => [
-            ['id' => 'basic', 'name' => 'Basic', 'priceEGP' => 500, 'durationMonths' => 1,
+            ['id' => 'basic', 'name' => 'Standard', 'priceEGP' => 500, 'durationMonths' => 1,
                 'benefits' => ['Gym access', 'Basic equipment']],
-            ['id' => 'standard', 'name' => 'Standard', 'priceEGP' => 1200, 'durationMonths' => 3,
+            ['id' => 'standard', 'name' => 'Premium', 'priceEGP' => 1200, 'durationMonths' => 3,
                 'benefits' => ['Gym access', 'Group classes', 'Fitness assessment']],
-            ['id' => 'premium', 'name' => 'Premium', 'priceEGP' => 4000, 'durationMonths' => 12,
+            ['id' => 'premium', 'name' => 'Deluxe', 'priceEGP' => 4000, 'durationMonths' => 12,
                 'benefits' => ['Full gym access', 'Group classes', 'Personal training sessions', 'Fitness assessment']],
         ]]);
     }
