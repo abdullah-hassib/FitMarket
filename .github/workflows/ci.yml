@@ -28,3 +28,22 @@ jobs:
         run: npm run test:vitest
       - name: Build production app
         run: npm run build
+  laravel:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, mbstring, xml
+          coverage: none
+      - run: composer validate --strict
+      - run: composer install --no-interaction --prefer-dist
+      - run: composer check-platform-reqs
+      - run: composer test
+        env:
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'

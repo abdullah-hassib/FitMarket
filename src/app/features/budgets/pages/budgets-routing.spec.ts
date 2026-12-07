@@ -3,28 +3,32 @@ import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { budgetsGuard } from '../services/budget-access';
+import { roleGuard } from '../../../core/auth/auth.guard';
+import { Auth } from '../../../core/auth/auth';
+import { ComingSoon } from '../../../shared/components/coming-soon/coming-soon';
 describe('Finance route', () => {
-  it('lazy loads a server sign-in screen rather than trusting the local demo login', async () => {
+  it('redirects a guest to the canonical login page', async () => {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([
+          { path: 'login', component: ComingSoon },
           {
             path: 'budgets',
-            canActivate: [budgetsGuard],
+            canActivate: [roleGuard(['admin', 'accountant'])],
             loadComponent: () => import('./budgets-page').then((m) => m.BudgetsPage),
           },
         ]),
       ],
     });
-    const harness = await RouterTestingHarness.create('/budgets');
+    const restore = TestBed.inject(Auth).restoreSession();
     const http = TestBed.inject(HttpTestingController);
     http.expectOne('/api/session').flush({ user: null });
-    await harness.fixture.whenStable();
+    await restore;
+    const harness = await RouterTestingHarness.create('/budgets');
     harness.detectChanges();
-    expect(harness.routeNativeElement?.textContent).toContain('server account');
+    expect(harness.routeNativeElement?.textContent).toContain('coming soon');
     expect(harness.routeNativeElement?.querySelector('table')).toBeNull();
     http.verify();
   });

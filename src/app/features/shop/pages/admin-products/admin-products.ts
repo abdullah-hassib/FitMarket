@@ -3,6 +3,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { ProductService } from '../../services/product';
+import { normalizeHttpError } from '../../../../core/http/api-error';
 import { Product } from '../../../../models/product.model';
 
 @Component({
@@ -15,6 +16,8 @@ export class AdminProducts {
   readonly productService = inject(ProductService);
 
   readonly editingId = signal<number | null>(null);
+  private expectedStock: number | null = null;
+  readonly saving = signal(false);
   readonly message = signal('');
 
   formProduct: Product = this.emptyProduct();
@@ -32,50 +35,50 @@ export class AdminProducts {
   }
 
   editProduct(product: Product): void {
+    this.expectedStock = product.stock;
     this.editingId.set(product.id);
     this.formProduct = { ...product };
     this.message.set('');
   }
 
   resetForm(): void {
+    this.expectedStock = null;
     this.editingId.set(null);
     this.formProduct = this.emptyProduct();
     this.message.set('');
   }
 
-  saveProduct(): void {
-    const isEditing = this.editingId() !== null;
-
-    if (!isEditing) {
-      const ids = this.productService.products().map(p => p.id);
-      this.formProduct.id = Math.max(0, ...ids) + 1;
-    }
-
-    const success = isEditing
-      ? this.productService.updateProduct(this.formProduct)
-      : this.productService.addProduct(this.formProduct);
-
-    if (success) {
+  async saveProduct(): Promise<void> {
+    if (this.saving()) return;
+    this.saving.set(true);
+    try {
+      await this.productService.save(this.formProduct, this.expectedStock);
       this.resetForm();
-      this.message.set(
-        isEditing ? 'Product updated successfully.' : 'Product added successfully.'
-      );
-    } else {
-      this.message.set('Unable to save product. Check the entered values.');
+      this.message.set("Product saved.");
+    } catch (error) {
+      this.message.set(normalizeHttpError(error).message);
+    } finally {
+      this.saving.set(false);
     }
   }
 
-  deleteProduct(id: number): void {
+  async deleteProduct(id: number): Promise<void> {
+    if (this.saving()) return;
     const confirmed = window.confirm(
       'Are you sure you want to delete this product?'
     );
 
     if (!confirmed) return;
 
-    const success = this.productService.deleteProduct(id);
-
-    this.message.set(
-      success ? 'Product deleted successfully.' : 'Unable to delete product.'
-    );
+    this.saving.set(true);
+    try {
+      await this.productService.deleteProduct(id);
+      if (this.editingId() === id) this.resetForm();
+      this.message.set("Product deleted.");
+    } catch (error) {
+      this.message.set(normalizeHttpError(error).message);
+    } finally {
+      this.saving.set(false);
+    }
   }
 }

@@ -1,318 +1,122 @@
-
-import { Injectable, signal, computed } from '@angular/core';
-import { User, UserRole, DemoCard } from '../../models/user.model';
-import { MOCK_ACCOUNTS } from './mock-accounts';
-import {
-  createDemoVerifier,
-  verifyDemoPassword
-} from './demo-password';
-
-const ACCOUNTS_KEY = 'fitmarket_demo_accounts_v1';
-const SESSION_KEY = 'fitmarket_session_user_id_v1';
+import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { SessionUser } from '../../models/user.model';
 
 export interface SignupData {
   username: string;
   name: string;
   email: string;
   password: string;
-  profilePicture?: string;
-  preferences: string[];
-  demoCard?: DemoCard;
 }
 
-interface StoredAccount {
-  user: User;
-  salt: string;
-  passwordHash: string;
+interface SessionResponse {
+  user: SessionUser | null;
 }
 
-@Injectable({
-  providedIn: 'root'
-})
+const requestOptions = {
+  headers: new HttpHeaders({ Accept: 'application/json' }),
+  timeout: 8000,
+};
+
+@Injectable({ providedIn: 'root' })
 export class Auth {
-  // Previously registered demo accounts, restored from localStorage.
-  private readonly registeredAccounts = this.loadAccounts();
-
-  // Restore the logged-in user from this tab's sessionStorage.
-  private readonly currentUserState =
-    signal<User | null>(this.restoreSession());
+  private readonly http = inject(HttpClient);
+  private readonly currentUserState = signal<SessionUser | null>(null);
+  private readonly restoringState = signal(true);
+  private readonly busyState = signal(false);
+  private readonly sessionMessageState = signal('');
+  private restoration?: Promise<void>;
 
   readonly currentUser = this.currentUserState.asReadonly();
+  readonly isLoggedIn = computed(() => this.currentUser() !== null);
+  readonly currentRole = computed(() => this.currentUser()?.role ?? null);
+  readonly restoring = this.restoringState.asReadonly();
+  readonly busy = this.busyState.asReadonly();
+  readonly sessionMessage = this.sessionMessageState.asReadonly();
 
-  readonly isLoggedIn = computed(
-    () => this.currentUser() !== null
-  );
-
-  readonly currentRole = computed(
-    () => this.currentUser()?.role ?? null
-  );
-
-  hasRole(role: UserRole): boolean {
-    return this.currentRole() === role;
+  restoreSession(): Promise<void> {
+    return (this.restoration ??= this.loadSession());
   }
 
-  private loadAccounts(): StoredAccount[] {
+  private async loadSession(): Promise<void> {
+    this.restoringState.set(true);
+    this.sessionMessageState.set('');
     try {
-      const raw = localStorage.getItem(ACCOUNTS_KEY);
-      const parsed: unknown = raw ? JSON.parse(raw) : [];
-
-      if (!Array.isArray(parsed)) {
-        return [];
-      }
-
-      return parsed
-        .filter((item): item is StoredAccount =>
-          item !== null &&
-          typeof item === 'object' &&
-          Number.isSafeInteger(item.user?.id) &&
-          typeof item.user?.username === 'string' &&
-          typeof item.user?.name === 'string' &&
-          typeof item.user?.email === 'string' &&
-          typeof item.salt === 'string' &&
-          /^[0-9a-f]{32}$/.test(item.salt) &&
-          typeof item.passwordHash === 'string' &&
-          /^[0-9a-f]{64}$/.test(item.passwordHash)
-        )
-       .map(item => ({
-  ...item,
-  user: {
-    ...item.user,
-    role: (
-      ['admin', 'accountant', 'trainee'].includes(item.user.role)
-        ? item.user.role
-        : 'trainee'
-    ) as UserRole
-  }
-}));
-    } catch {
-      return [];
-    }
-  }
-
-  private restoreSession(): User | null {
-    try {
-      const storedId = sessionStorage.getItem(SESSION_KEY);
-
-      if (!storedId) {
-        return null;
-      }
-
-      const id = Number(storedId);
-
-      const demoUser = MOCK_ACCOUNTS.find(
-        account => account.user.id === id
-      )?.user;
-
-      const registeredUser = this.registeredAccounts.find(
-        account => account.user.id === id
-      )?.user;
-
-      return demoUser ?? registeredUser ?? null;
-    } catch {
-      return null;
-    }
-  }
-
-  async login(
-    username: string,
-    password: string
-  ): Promise<boolean> {
-    const normalizedUsername = username.trim().toLowerCase();
-
-    const demoAccount = MOCK_ACCOUNTS.find(
-      account =>
-        account.user.username.toLowerCase() === normalizedUsername &&
-        account.password === password
-    );
-
-    let user: User | undefined = demoAccount?.user;
-
-    if (!user) {
-      const registeredAccount = this.registeredAccounts.find(
-        account =>
-          account.user.username.toLowerCase() === normalizedUsername
+      const response = await firstValueFrom(
+        this.http.get<SessionResponse>('/api/session', requestOptions),
       );
-
-      if (registeredAccount) {
-        const valid = await verifyDemoPassword(
-          password,
-          registeredAccount.salt,
-          registeredAccount.passwordHash
-        );
-
-        if (valid) {
-          user = registeredAccount.user;
-        }
-      }
-    }
-
-    if (!user) {
-      return false;
-    }
-
-    try {
-      sessionStorage.setItem(SESSION_KEY, String(user.id));
+      this.currentUserState.set(response.user);
     } catch {
-      return false;
-    }
-
-    this.currentUserState.set(user);
-    return true;
-  }
-
-  async signup(data: SignupData): Promise<string | null> {
-    const username = data.username.trim();
-    const name = data.name.trim();
-    const email = data.email.trim().toLowerCase();
-
-    if (username.length < 3 || !name || !email) {
-      return 'Please enter valid account information.';
-    }
-
-    if (data.password.length < 6) {
-      return 'Demo password must be at least 6 characters.';
-    }
-
-    const allUsers = [
-      ...MOCK_ACCOUNTS.map(account => account.user),
-      ...this.registeredAccounts.map(account => account.user)
-    ];
-
-    const exists = allUsers.some(user =>
-      user.username.toLowerCase() === username.toLowerCase() ||
-      user.email.toLowerCase() === email
-    );
-
-    if (exists) {
-      return 'Username or email already exists.';
-    }
-
-    const id = Math.max(0, ...allUsers.map(user => user.id)) + 1;
-
-    const user: User = {
-      id,
-      username,
-      name,
-      email,
-      role: 'trainee',
-      profilePicture: data.profilePicture?.trim() || undefined,
-      preferences: data.preferences,
-      demoCard: data.demoCard
-    };
-
-    const verifier = await createDemoVerifier(data.password);
-
-    const newAccount: StoredAccount = {
-      user,
-      ...verifier
-    };
-
-    try {
-      const updatedAccounts = [
-        ...this.registeredAccounts,
-        newAccount
-      ];
-
-      localStorage.setItem(
-        ACCOUNTS_KEY,
-        JSON.stringify(updatedAccounts)
-      );
-
-      this.registeredAccounts.push(newAccount);
-      return null;
-    } catch {
-      return 'Unable to save account. Check browser storage settings.';
-    }
-  }
-
-listUsers(): { user: User; builtIn: boolean }[] {
-  if (!this.hasRole('admin')) return [];
-
-  return [
-    ...MOCK_ACCOUNTS.map(account => ({
-      user: { ...account.user },
-      builtIn: true
-    })),
-    ...this.registeredAccounts.map(account => ({
-      user: { ...account.user },
-      builtIn: false
-    }))
-  ];
-}
-
-private saveAccounts(accounts: StoredAccount[]): boolean {
-  try {
-    localStorage.setItem(
-      ACCOUNTS_KEY,
-      JSON.stringify(accounts)
-    );
-
-    this.registeredAccounts.splice(
-      0,
-      this.registeredAccounts.length,
-      ...accounts
-    );
-
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-updateUserRole(id: number, role: UserRole): boolean {
-  if (!this.hasRole('admin')) return false;
-
-  // Prevent changing your own role.
-  if (this.currentUser()?.id === id) return false;
-
-  if (!['admin', 'accountant', 'trainee'].includes(role)) {
-    return false;
-  }
-
-  // Only registered accounts are editable.
-  const exists = this.registeredAccounts.some(
-    account => account.user.id === id
-  );
-
-  if (!exists) return false;
-
-  const updatedAccounts = this.registeredAccounts.map(
-    account =>
-      account.user.id === id
-        ? {
-            ...account,
-            user: { ...account.user, role }
-          }
-        : account
-  );
-
-  return this.saveAccounts(updatedAccounts);
-}
-
-deleteUser(id: number): boolean {
-  if (!this.hasRole('admin')) return false;
-
-  // Never delete your own account.
-  if (this.currentUser()?.id === id) return false;
-
-  const exists = this.registeredAccounts.some(
-    account => account.user.id === id
-  );
-
-  if (!exists) return false;
-
-  const updatedAccounts = this.registeredAccounts.filter(
-    account => account.user.id !== id
-  );
-
-  return this.saveAccounts(updatedAccounts);
-}
-
-  logout(): void {
-    try {
-      sessionStorage.removeItem(SESSION_KEY);
-    } finally {
       this.currentUserState.set(null);
+      this.sessionMessageState.set('Could not check your session. Check your connection and try again.');
+    } finally {
+      this.restoringState.set(false);
     }
   }
+
+  async retrySession(): Promise<void> {
+    if (this.restoring() || this.busy()) return;
+    this.restoration = this.loadSession();
+    await this.restoration;
+  }
+
+  login(username: string, password: string): Promise<string | null> {
+    return this.withCsrf(async () => {
+      const response = await firstValueFrom(
+        this.http.post<SessionResponse>('/api/session', { username: username.trim(), password }, requestOptions),
+      );
+      this.currentUserState.set(response.user);
+    });
+  }
+
+  signup(data: SignupData): Promise<string | null> {
+    return this.withCsrf(async () => {
+      await firstValueFrom(this.http.post<SessionResponse>('/api/register', data, requestOptions));
+    });
+  }
+
+  async logout(): Promise<string | null> {
+    const error = await this.withCsrf(async () => {
+      await firstValueFrom(this.http.delete('/api/session', requestOptions));
+      this.currentUserState.set(null);
+    });
+    if (error) this.sessionMessageState.set(error);
+    return error;
+  }
+
+  expireSession(): void {
+    this.currentUserState.set(null);
+    this.sessionMessageState.set('Your session expired. Please sign in again.');
+  }
+
+  private async withCsrf(action: () => Promise<void>): Promise<string | null> {
+    if (this.busy()) return 'An account request is already in progress.';
+    this.busyState.set(true);
+    try {
+      await this.restoreSession();
+      await firstValueFrom(this.http.get('/sanctum/csrf-cookie', requestOptions));
+      await action();
+      this.sessionMessageState.set('');
+      return null;
+    } catch (error) {
+      return authErrorMessage(error);
+    } finally {
+      this.busyState.set(false);
+    }
+  }
+}
+
+function authErrorMessage(error: unknown): string {
+  if (!(error instanceof HttpErrorResponse) || error.status === 0 || error.status >= 500) {
+    return 'FitMarket could not reach the server. Check your connection and try again.';
+  }
+  if (error.status === 401) return 'Invalid username or password.';
+  if (error.status === 419) return 'Could not verify your session. Make sure cookies are enabled and try again.';
+  if (error.status === 429) return 'Too many attempts. Wait a minute and try again.';
+  if (error.status === 422) {
+    const errors = error.error?.errors as Record<string, string[]> | undefined;
+    return Object.values(errors ?? {}).flat().join(' ') || 'Check your account details and try again.';
+  }
+  return 'Could not complete your account request. Please try again.';
 }

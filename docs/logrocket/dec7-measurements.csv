@@ -1,0 +1,4 @@
+date_cairo,event,count,statistic,value,unit,failures
+2026-12-07,fm_route_load,22,p95,80.5,ms,
+2026-12-07,fm_finance_save,10,p95,1395.3,ms,0
+2026-12-07,fm_api_request,54,failure_pct,1.85,percent,1

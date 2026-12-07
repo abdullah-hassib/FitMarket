@@ -1,6 +1,7 @@
+import { Auth } from '../../../core/auth/auth';
 import { PerformanceMetrics } from '../../../core/performance/performance-metrics';
 import { CurrencyPipe } from '@angular/common';
-import { Component, computed, effect, inject, signal, OnInit } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BudgetChart } from '../components/budget-chart';
 import { BudgetStore, financeError } from '../services/budget-store';
@@ -11,7 +12,8 @@ import { BudgetEntry, DEPARTMENTS, LedgerEntry, validDate } from '../services/bu
   templateUrl: './budgets-page.html',
   styleUrl: './budgets-page.css',
 })
-export class BudgetsPage implements OnInit {
+export class BudgetsPage {
+  private readonly auth = inject(Auth);
   readonly store = inject(BudgetStore);
   readonly metrics = inject(PerformanceMetrics);
   readonly departments = DEPARTMENTS;
@@ -19,7 +21,6 @@ export class BudgetsPage implements OnInit {
   readonly from = signal('');
   readonly to = signal('');
   readonly month = signal('');
-  readonly restoring = signal(true);
   readonly filterError = computed(() =>
     (this.from() && !validDate(this.from())) ||
     (this.to() && !validDate(this.to())) ||
@@ -41,11 +42,9 @@ export class BudgetsPage implements OnInit {
   draft: Omit<BudgetEntry, 'amount'> & { amount: number | null } = this.emptyDraft();
   message = '';
   error = '';
-  username = '';
-  password = '';
-  signingIn = false;
   constructor() {
     effect(() => {
+      this.auth.currentUser();
       const allowed = this.store.allowed();
       const department = this.department();
       const from = this.from();
@@ -54,36 +53,6 @@ export class BudgetsPage implements OnInit {
       if (!allowed || this.filterError()) this.store.clear();
       else void this.store.load({ department, from, to, month });
     });
-  }
-  async ngOnInit(): Promise<void> {
-    try {
-      await this.store.session.restore();
-    } catch (e) {
-      this.error = financeError(e);
-    } finally {
-      this.restoring.set(false);
-    }
-  }
-  async signIn(): Promise<void> {
-    this.signingIn = true;
-    this.error = '';
-    try {
-      await this.store.session.login(this.username, this.password);
-    } catch (e) {
-      this.error = financeError(e);
-    } finally {
-      this.password = '';
-      this.signingIn = false;
-    }
-  }
-  async signOut(): Promise<void> {
-    try {
-      await this.store.session.logout();
-      this.store.clear();
-      this.cancel();
-    } catch (e) {
-      this.error = financeError(e);
-    }
   }
   private emptyDraft(): Omit<BudgetEntry, 'amount'> & { amount: number | null } {
     return {

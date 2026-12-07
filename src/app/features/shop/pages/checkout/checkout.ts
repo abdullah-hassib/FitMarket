@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 
+import { normalizeHttpError } from '../../../../core/http/api-error';
 import { Auth } from '../../../../core/auth/auth';
 import { Cart } from '../../services/cart';
 import { DemoPayment, TEST_CARDS } from '../../services/demo-payment';
@@ -30,9 +31,7 @@ export class Checkout {
   readonly processing = signal(false);
 
   cardholder = this.auth.currentUser()?.name ?? '';
-  cardNumber: string = this.auth.currentUser()?.demoCard === 'test-mastercard'
-    ? TEST_CARDS[1].number
-    : TEST_CARDS[0].number;
+  cardNumber: string = TEST_CARDS[0].number;
   expiry = '12/30';
   cvv = '';
 
@@ -55,27 +54,21 @@ export class Checkout {
       cvv: this.cvv
     });
     this.cvv = ''; // Never keep the CVV after an attempt.
-    if (!result.ok) {
-      this.errorMessage.set(result.message);
+    const method = result.ok ? result.receipt.method : result.method;
+    if (!method) {
+      if (!result.ok) this.errorMessage.set(result.message);
       return;
     }
 
     this.processing.set(true);
     this.sound.unlock(); // Audio can only start after a user interaction.
     try {
-      // Short delay makes the demo processing state visible.
-      await new Promise<void>(resolve => setTimeout(resolve, 650));
-
-      // Sales re-checks the logged-in user, entire cart and current stock.
-      const sale = this.sales.completeSale(result.receipt);
-      if (!sale) {
-        this.errorMessage.set('Unable to place the order. Please review your cart and stock availability.');
-        return;
-      }
-
+      const sale = await this.sales.completeSale(method);
       this.feedback.show('success', 'Demo payment approved. Your order is confirmed!');
       this.sound.playSuccess();
       await this.router.navigate(['/shop/order', sale.id]);
+    } catch (error) {
+      this.errorMessage.set(normalizeHttpError(error).message);
     } finally {
       this.processing.set(false);
     }

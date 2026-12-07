@@ -6,14 +6,9 @@ The budgets page now reads persisted records and totals from Laravel instead of 
 
 The server stores amounts as integer cents. Income adds to the balance; expenses and refunds subtract. Forms and API requests reject invalid dates, empty descriptions, nonpositive amounts, amounts over EGP 100,000,000 and more than two decimal places. Manual Shop income is blocked because paid orders own it. Loading, empty, expired-session and server-error states are separate.
 
-## Ownership and merge notes
+## Shared application
 
-- Branch: `feature/m2-finance-performance`, based on main `3262bdc`.
-- No changes to `app.routes.ts`, navbar, shared models or teammates' shop/payroll feature files.
-- `app.config.ts` adds HttpClient, a metrics interceptor and a nonblocking initializer; merge these with any teammate additions rather than replacing their providers.
-- `/budgets` stays on its existing route. Its guard allows the sign-in screen. Server middleware, not the browser's demo role, protects every finance operation.
-- The Laravel scaffold and session bridge need review with Hassib. The pending payroll branch uses Laravel 11, whereas this lock file uses Laravel 12 / PHP 8.4. Choose one shared application; do not combine framework dependency files blindly. Keep one User model and one users migration. Port FinanceAccess, the finance migrations/controller/service/event/provider and routes into the agreed backend if necessary.
-- BudgetStore no longer imports SalesService, StudentFeesService or localStorage data. Old pure M1 conversion helpers remain for compatibility tests but do not feed M2 totals.
+The integrated release uses one Laravel 12 backend, the shared Sanctum session and the Angular Auth service. MembershipBilling and ShopCheckout post ledger entries. Payroll reports are previews and do not post expenses until a disbursement exists.
 
 ## API contract
 
@@ -69,7 +64,7 @@ DB::transaction(function () use ($order) {
 
 Amounts are positive decimal strings with at most two decimal places. IDs allow letters, numbers, underscore, dot, colon and hyphen, up to 120 characters. Replaying the same `(source, sourceId)` with the same canonical payload returns the original record. A different payload for that ID is rejected. Database uniqueness and a department-row lock serialize retries and refunds. Refunds require an existing payment, cannot predate it and cannot exceed the remaining refundable total. Never record both a payment and its invoice as separate income; use the same stable economic ID. Never import localStorage SaleRecords on top of these events.
 
-`backend/examples/finance-events.json` is fictional. Import it twice: there must still be four automatic rows, income 150, expenses 45, balance 105. Shop balance is 75; Training is 30; Events is 0. Actual teammate source controllers are not connected yet: their owners must add the hook after agreeing on the shared backend. The service and listener are implemented; live source integration is a team dependency.
+`backend/examples/finance-events.json` is fictional. Import it twice: there must still be four automatic rows, income 150, expenses 45, balance 105. Shop balance is 75; Training is 30; Events is 0.
 
 ## Performance monitoring
 
@@ -87,14 +82,4 @@ Text, inputs and images are masked. Network bodies/headers and console capture a
 
 ### LogRocket case study
 
-On 1 December 2026 the accountant demo recorded two navigations (267.2 ms p95), one save (1,258.8 ms) and ten API requests (0 failures). Use the [one-page case study](logrocket/Omar-Taha-LogRocket.pdf), [measurements](logrocket/measurements.csv) and [dashboard screenshot](logrocket/dashboard.jpg). The [overview](https://app.logrocket.com/5u9pk9/fitmarket/metrics/314540) uses a rolling week. Select 1 December to inspect the original run. The three individual dashboard links are in the CSV and PDF.
-
-For the team video, show the overview and explain that the save includes refreshing the report. A single save cannot tell us which request took longer. The next test would time the write and refresh separately.
-
-## Checks and evaluation walkthrough
-
-Verified locally: production Angular build; 107 Vitest tests across 33 files. Tests cover finance HTTP requests, server-role gating, stale requests, reports, page interactions, money/date rules and telemetry privacy. Existing checkout stylesheet budget and lazy LogRocket CommonJS warnings remain. Native ChromeHeadless could not start in this workstation; the existing CI runs the Karma suite. Omar ran the backend suite in his own PowerShell after the restricted app could not start it: 8 tests and 93 assertions passed on SQLite, including the fixed logout guard. Omar repeated the suite against MySQL 8.4: 8 tests and 93 assertions passed. GitHub CI passed for the original implementation on 1 December.
-
-Evaluation sequence: explain why the server owns balances; demonstrate denied trainee access; create/edit/delete an Events expense; reload and show persistence; use a month filter; import the fixture twice and show no duplicates; show the refund calculation; show validation errors and an outage/retry; show real LogRocket charts and explain their formulas. The project brief's three-page report and two-minute video are team deliverables: this document supplies Omar's contribution and evidence checklist, not a claim that the team's submission is finished.
-
-Screenshots to capture: desktop report, mobile report at 390px, field validation, trainee denial, automatic-row edit restriction, successful MySQL CI run, and a masked replay. Record build/commit and observation time with the evidence. Keep credentials out of screenshots.
+See the [7 December measurements and reproduction steps](OMAR_M2_PERFORMANCE_EVIDENCE.md) and [release test results](M2_FINAL_HANDOFF.md). The [1 December pilot](logrocket/Omar-Taha-LogRocket.pdf) is retained separately.

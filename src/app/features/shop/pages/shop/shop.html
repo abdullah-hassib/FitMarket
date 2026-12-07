@@ -1,3 +1,7 @@
+@if (productService.error(); as error) {
+  <p role="alert">{{ error }}</p>
+  <button type="button" (click)="productService.reload()">Retry catalog</button>
+}
 
 <div class="shop-heading">
   <div>

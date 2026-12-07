@@ -32,7 +32,7 @@ button:disabled{opacity:.5;cursor:default}
 .legend span:nth-child(1){color:#6ccda2}
 .legend span:nth-child(2){color:#eccb99}
 .legend span:nth-child(3){color:var(--accent-light)}
-.table-wrap{overflow-x:auto}
+.table-wrap{max-width:100%;overflow-x:auto}
 table{border-collapse:collapse;width:100%;text-align:left}
 caption{text-align:left;padding:12px 0;color:var(--text-muted)}
 td,th{padding:14px 12px;border-bottom:1px solid var(--line);vertical-align:top}

@@ -1,38 +1,7 @@
-<section class="dashboard" aria-labelledby="budget-title">
-  @if (restoring()) {
-    <p role="status">Checking your server session...</p>
-  }
+<section class="dashboard" data-private aria-labelledby="budget-title">
   @if (!store.allowed()) {
-    <div class="panel">
-      <h1 id="budget-title">Department budgets</h1>
-      <p>
-        Sign in with your server account. Finance records are available to accountants and admins.
-      </p>
-      @if (store.session.user()) {
-        <p role="alert">Your account does not have finance access.</p>
-        <button (click)="signOut()">Sign out</button>
-      } @else {
-        <form (ngSubmit)="signIn()" #loginForm="ngForm" data-private>
-          <label
-            >Username<input name="username" [(ngModel)]="username" required autocomplete="username"
-          /></label>
-          <label
-            >Password<input
-              type="password"
-              name="password"
-              [(ngModel)]="password"
-              required
-              autocomplete="current-password"
-          /></label>
-          <button [disabled]="loginForm.invalid || signingIn">
-            {{ signingIn ? 'Signing in...' : 'Sign in' }}
-          </button>
-        </form>
-      }
-      @if (error || store.error()) {
-        <p role="alert">{{ error || store.error() }}</p>
-      }
-    </div>
+    <h1 id="budget-title">Department budgets</h1>
+    <p>Finance records are available to accountants and admins.</p>
   } @else {
     @if (metrics.diagnostics()) {
       <details class="panel">
@@ -75,12 +44,12 @@
         <h1 id="budget-title">Department budgets</h1>
         <p>Keep track of what comes in and what goes out.</p>
       </div>
-      <span class="badge">Server records - EGP</span
-      ><button type="button" class="quiet" (click)="signOut()">Sign out of finance</button>
+      <span class="badge">Server records - EGP</span>
+
     </header>
     <p class="notice">
-      Figures come from the finance database. Connected modules post payments, refunds and payroll
-      expenses. A department balance is not audited profit.
+      Figures come from the finance database. Membership payments and refunds appear in Training.
+      Completed shop orders appear in Shop at their post-discount total.
     </p>
     @if (store.loading()) {
       <p role="status">Loading financial records...</p>

@@ -10,7 +10,7 @@ export interface DemoCardFields {
 
 export type DemoPaymentResult =
   | { ok: true; receipt: DemoPaymentReceipt }
-  | { ok: false; message: string };
+  | { ok: false; message: string; method?: 'test-declined' };
 
 export const TEST_CARDS = [
   { id: 'test-visa', name: 'Test Visa', number: '4242 4242 4242 4242', outcome: 'approved' },
@@ -51,7 +51,7 @@ export class DemoPayment {
     }
 
     if (card.outcome === 'declined') {
-      return { ok: false, message: 'This test card simulates a declined payment. No order was placed.' };
+      return { ok: false, method: card.id, message: 'This test card simulates a declined payment. No order was placed.' };
     }
 
     const receipt: DemoPaymentReceipt = card.id === 'test-visa'

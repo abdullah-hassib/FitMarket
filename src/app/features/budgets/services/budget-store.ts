@@ -3,7 +3,8 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { firstValueFrom, forkJoin } from 'rxjs';
 import { BudgetEntry, LedgerEntry, Summary, validateEntry } from './budget-engine';
-import { FinanceSession } from './finance-session';
+import { Auth } from '../../../core/auth/auth';
+import { apiOptions, initializeCsrf } from '../../../core/http/api-options';
 
 export interface FinanceFilters {
   department?: string;
@@ -43,10 +44,10 @@ export function financeError(error: unknown): string {
 @Injectable({ providedIn: 'root' })
 export class BudgetStore {
   private readonly http = inject(HttpClient);
-  readonly session = inject(FinanceSession);
+  private readonly auth = inject(Auth);
   private readonly metrics = inject(PerformanceMetrics);
   readonly allowed = computed(() =>
-    ['admin', 'accountant'].includes(this.session.user()?.role ?? ''),
+    ['admin', 'accountant'].includes(this.auth.currentRole() ?? ''),
   );
   private readonly records = signal<LedgerEntry[]>([]);
   readonly ledger = computed(() => (this.allowed() ? this.records() : []));
@@ -68,6 +69,7 @@ export class BudgetStore {
   }
   async load(filters: FinanceFilters = this.filters): Promise<void> {
     const request = ++this.requestId;
+    const account = this.auth.currentUser();
     this.filters = { ...filters };
     this.records.set([]);
     this.report.set(null);
@@ -83,13 +85,14 @@ export class BudgetStore {
     try {
       const response = await firstValueFrom(
         forkJoin({
-          entries: this.http.get<EntriesPage>('/api/finance/entries', { params }),
+          entries: this.http.get<EntriesPage>('/api/finance/entries', { ...apiOptions, params }),
           report: this.http.get<FinanceReport>('/api/finance/summary', {
+            ...apiOptions,
             params: params.delete('page'),
           }),
         }),
       );
-      if (request !== this.requestId || !this.allowed()) return;
+      if (request !== this.requestId || !this.allowed() || this.auth.currentUser() !== account) return;
       this.records.set(response.entries.data);
       this.report.set(response.report);
       this.totalRecords.set(response.entries.total);
@@ -98,8 +101,6 @@ export class BudgetStore {
     } catch (e) {
       if (request === this.requestId) {
         this.error.set(financeError(e));
-        if (e instanceof HttpErrorResponse && [401, 403, 419].includes(e.status))
-          this.session.user.set(null);
       }
     } finally {
       if (request === this.requestId) this.loading.set(false);
@@ -122,10 +123,11 @@ export class BudgetStore {
       category: entry.category ?? 'other',
     };
     try {
+      await initializeCsrf(this.http);
       await firstValueFrom(
         editingId
-          ? this.http.put('/api/finance/entries/' + encodeURIComponent(editingId), body)
-          : this.http.post('/api/finance/entries', body),
+          ? this.http.put('/api/finance/entries/' + encodeURIComponent(editingId), body, apiOptions)
+          : this.http.post('/api/finance/entries', body, apiOptions),
       );
       await this.load({ ...this.filters, page: 1 });
       failed = !!this.error();
@@ -140,7 +142,8 @@ export class BudgetStore {
     if (!this.allowed() || this.saving()) throw new Error('Cannot delete this record now.');
     this.saving.set(true);
     try {
-      await firstValueFrom(this.http.delete('/api/finance/entries/' + encodeURIComponent(id)));
+      await initializeCsrf(this.http);
+      await firstValueFrom(this.http.delete('/api/finance/entries/' + encodeURIComponent(id), apiOptions));
       await this.load({ ...this.filters, page: 1 });
     } catch (e) {
       throw new Error(financeError(e));

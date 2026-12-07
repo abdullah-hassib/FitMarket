@@ -14,7 +14,7 @@ import { Sales } from '../../services/sales';
 })
 export class OrderConfirmation {
   private readonly route = inject(ActivatedRoute);
-  private readonly salesService = inject(Sales);
+  readonly salesService = inject(Sales);
 
   private readonly saleId = toSignal(
     this.route.paramMap.pipe(

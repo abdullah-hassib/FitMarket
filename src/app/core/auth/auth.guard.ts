@@ -9,10 +9,11 @@ import { Auth } from './auth';
 import { UserRole } from '../../models/user.model';
 
 // Requires any logged-in user.
-export const authGuard: CanActivateFn = () => {
+export const authGuard: CanActivateFn = async () => {
   const auth = inject(Auth);
   const router = inject(Router);
 
+  await auth.restoreSession();
   return auth.isLoggedIn()
     ? true
     : router.createUrlTree(['/login']);
@@ -22,10 +23,11 @@ export const authGuard: CanActivateFn = () => {
 export const roleGuard = (
   allowedRoles: readonly UserRole[]
 ): CanActivateFn => {
-  return () => {
+  return async () => {
     const auth = inject(Auth);
     const router = inject(Router);
 
+    await auth.restoreSession();
     if (!auth.isLoggedIn()) {
       return router.createUrlTree(['/login']);
     }

@@ -1,8 +1,10 @@
 {
   "name": "fitmarket/backend",
+  "description": "Shared Laravel API for FitMarket",
   "type": "project",
+  "license": "proprietary",
   "require": {
-    "php": "^8.4",
+    "php": "^8.3",
     "laravel/framework": "^12.0",
     "laravel/sanctum": "^4.0"
   },
@@ -25,6 +27,9 @@
     "test": "phpunit"
   },
   "config": {
+    "platform": {
+      "php": "8.3.0"
+    },
     "sort-packages": true
   }
 }

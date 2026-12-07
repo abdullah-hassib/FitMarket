@@ -1,6 +1,10 @@
+import { signal } from '@angular/core';
+import { Auth } from '../../../core/auth/auth';
+import { SessionUser } from '../../../models/user.model';
+import { sessionExpiryInterceptor } from '../../../core/auth/session-expiry.interceptor';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { BudgetStore } from './budget-store';
 const entry = {
@@ -14,18 +18,20 @@ const entry = {
   source: 'manual' as const,
 };
 describe('API BudgetStore', () => {
+  const user = signal<SessionUser | null>(null);
   let store: BudgetStore;
   let http: HttpTestingController;
   beforeEach(() => {
+    user.set(null);
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter([]), provideHttpClient(withInterceptors([sessionExpiryInterceptor])), provideHttpClientTesting(), { provide: Auth, useValue: { currentUser: user, currentRole: () => user()?.role, expireSession: () => user.set(null) } }],
     });
     store = TestBed.inject(BudgetStore);
     http = TestBed.inject(HttpTestingController);
   });
   afterEach(() => http.verify());
   function allow() {
-    store.session.user.set({ id: 1, name: 'Test', role: 'accountant' });
+    user.set({ id: 1, name: 'Test', username: 'staff', email: 'staff@example.test', role: 'accountant' });
   }
   function flushReport(balance = -20) {
     http
@@ -42,7 +48,7 @@ describe('API BudgetStore', () => {
     localStorage.setItem('fitmarket.budgets.manual.v1', JSON.stringify([entry]));
     await store.load();
     expect(store.ledger()).toEqual([]);
-    store.session.user.set({ id: 2, name: 'Student', role: 'trainee' });
+    user.set({ id: 2, name: 'Student', username: 'student', email: 'student@example.test', role: 'trainee' });
     const denied = await store.save(entry).then(
       () => '',
       (e) => e.message,
@@ -63,6 +69,8 @@ describe('API BudgetStore', () => {
   it('saves, refreshes and reports validation failures', async () => {
     allow();
     const saving = store.save(entry);
+    http.expectOne('/sanctum/csrf-cookie').flush(null);
+    await Promise.resolve();
     const post = http.expectOne('/api/finance/entries');
     expect(post.request.body.source).toBeUndefined();
     expect(post.request.body.amount).toBe('20.00');
@@ -72,6 +80,8 @@ describe('API BudgetStore', () => {
     await saving;
     expect(store.ledger()[0].id).toBe('1');
     const invalid = store.save(entry);
+    http.expectOne('/sanctum/csrf-cookie').flush(null);
+    await Promise.resolve();
     http
       .expectOne('/api/finance/entries')
       .flush({ errors: { amount: ['Invalid amount.'] } }, { status: 422, statusText: 'Invalid' });
@@ -110,6 +120,8 @@ describe('API BudgetStore', () => {
   it('deletes through the API and refreshes', async () => {
     allow();
     const removing = store.remove('1');
+    http.expectOne('/sanctum/csrf-cookie').flush(null);
+    await Promise.resolve();
     const req = http.expectOne('/api/finance/entries/1');
     expect(req.request.method).toBe('DELETE');
     req.flush({ message: 'Deleted' });
